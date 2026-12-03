@@ -1,12 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
-import { ArrowRight, Check, X, Plus } from 'lucide-react';
+import { ArrowRight, Check, X, Plus, CalendarX } from 'lucide-react';
 import { toPersianNum, findOrCreatePerson } from '@/lib/stats';
 import PersonSearch from '@/components/PersonSearch';
 import { dayLabels } from '@/lib/labels';
-import { toJalaliStr, todayGregorian, getJalaliParts } from '@/lib/jalali';
-import { computeGroupSessions, gregorianToMonthKey, currentJalaliMonthKey, registrationMonthKey } from '@/lib/groupSessions';
+import { toJalaliStr, formatJalaliShort, todayGregorian } from '@/lib/jalali';
+import { computeGroupSessions, isSessionStarted, gregorianToMonthKey, currentJalaliMonthKey, registrationMonthKey } from '@/lib/groupSessions';
+import { coversDate, addDays } from '@/lib/groupRenewals';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel,
+  AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle
+} from '@/components/ui/alert-dialog';
 
 const jMonths = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
 function monthLabel(key) {
@@ -25,6 +31,7 @@ export default function GroupAttendancePage() {
   const [monthKey, setMonthKey] = useState(currentJalaliMonthKey());
   const [activeDate, setActiveDate] = useState('');
   const [guestForm, setGuestForm] = useState(null); // { person_name, person_phone } while adding a guest
+  const [confirmCancel, setConfirmCancel] = useState(null); // 'us' | 'members' while the confirm dialog is open
 
   const fetchData = async () => {
     setLoading(true);
@@ -43,7 +50,8 @@ export default function GroupAttendancePage() {
   useEffect(() => { fetchData(); }, [groupId]);
 
   // Sessions for this group, computed from schedule
-  const allSessions = useMemo(() => group ? computeGroupSessions(group) : [], [group]);
+  // Running clubs also list the next 4 weeks, so an upcoming session can be cancelled.
+  const allSessions = useMemo(() => !group ? [] : group.is_ended ? computeGroupSessions(group) : computeGroupSessions(group, addDays(todayGregorian(), 28)), [group]);
 
   // Available months from computed sessions
   const availableMonths = useMemo(() => {
@@ -121,6 +129,19 @@ export default function GroupAttendancePage() {
   };
   const removeGuest = (phone) => savePresent(present => present.filter(p => p !== phone), guests => guests.filter(g => g.phone !== phone));
 
+  // Cancelled sessions live on the club as { date, by: 'us' | 'members' }. Only
+  // 'us' adds 7 days to the periods covering it (groupRenewals.js); 'members' is burnt.
+  const setCancelled = async (by) => {
+    const rest = (group.cancelled_sessions || []).filter(c => c.date !== activeDate);
+    const cancelled_sessions = (by ? [...rest, { date: activeDate, by }] : rest).sort((a, b) => a.date.localeCompare(b.date));
+    const prev = group;
+    setGroup({ ...group, cancelled_sessions });
+    try {
+      await base44.entities.Group.update(group.id, { cancelled_sessions });
+      window.dispatchEvent(new Event('renewals-changed'));
+    } catch { setGroup(prev); }
+  };
+
   const toggleAttendance = (phone) => savePresent(present => present.includes(phone) ? present.filter(p => p !== phone) : [...present, phone]);
   const markAllPresent = (phones) => savePresent(present => [...new Set([...present, ...phones])]);
 
@@ -136,6 +157,11 @@ export default function GroupAttendancePage() {
     ...guests.map(g => ({ key: `guest-${g.phone}`, name: g.name, phone: g.phone, guest: true })),
   ];
   const allPresent = monthPhones.length > 0 && monthPhones.every(ph => presentSet.has(ph));
+  const cancelledBy = Object.fromEntries((group.cancelled_sessions || []).map(c => [c.date, c.by]));
+  const isCancelled = !!cancelledBy[activeDate];
+  // Only a session that hasn't begun can be cancelled; attendance only once it has.
+  const started = activeComputed ? isSessionStarted(activeComputed) : true;
+  const affectedCount = new Set(purchases.filter(p => p.person_phone && coversDate(p, group, activeDate)).map(p => p.person_phone)).size;
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
@@ -173,7 +199,9 @@ export default function GroupAttendancePage() {
                 onClick={() => setActiveDate(s.date)}
                 className={`px-4 py-2 rounded-t-lg text-sm font-medium transition-colors ${activeDate === s.date ? 'bg-[#B74B40] text-white' : 'bg-white border border-border text-muted-foreground hover:bg-muted'}`}
               >
-                {toJalaliStr(s.date)}
+                {cancelledBy[s.date] ? (
+                  <span className="inline-flex items-center gap-1.5"><span className="line-through">{toJalaliStr(s.date)}</span><span className={`text-[11px] px-1.5 rounded-full ${activeDate === s.date ? 'bg-white/20' : 'bg-muted'}`}>لغو</span></span>
+                ) : toJalaliStr(s.date)}
               </button>
             ))}
           </div>
@@ -184,6 +212,16 @@ export default function GroupAttendancePage() {
                 <p className="text-sm font-semibold">{activeDate ? toJalaliStr(activeDate) : ''}</p>
                 <p className="text-xs text-muted-foreground">{activeComputed ? dayLabels[activeComputed.day] : ''}</p>
               </div>
+              {isCancelled ? (
+                <button onClick={() => setCancelled(null)} className="px-3 py-1 rounded-lg text-xs font-medium border border-border hover:bg-muted">بازگرداندن جلسه</button>
+              ) : (
+              !started ? (
+                <select value="" onChange={e => setConfirmCancel(e.target.value || null)} aria-label="لغو جلسه" className="px-2 py-1 rounded-lg text-xs font-medium border border-[#F3C4BF] text-[#B74B40] bg-white hover:bg-[#FDF2F1] cursor-pointer">
+                  <option value="">لغو جلسه…</option>
+                  <option value="us">لغو توسط ما</option>
+                  <option value="members">لغو توسط شرکت‌کننده‌ها</option>
+                </select>
+              ) : (
               <div className="flex items-center gap-3">
                 <span className="text-xs text-muted-foreground">{toPersianNum(presentSet.size)} از {toPersianNum(rows.length)} نفر حاضر</span>
                 <button onClick={() => setGuestForm({ person_name: '', person_phone: '' })} className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-medium border border-border hover:bg-muted">
@@ -199,7 +237,19 @@ export default function GroupAttendancePage() {
                   </button>
                 )}
               </div>
+              ))}
             </div>
+            {!isCancelled && !started ? (
+              <div className="p-10 text-center text-sm text-muted-foreground">این جلسه هنوز برگزار نشده است.</div>
+            ) : isCancelled ? (
+              <div className="p-10 flex flex-col items-center gap-2 text-center">
+                <CalendarX className="w-7 h-7 text-[#B74B40]" />
+                <p className="text-sm font-semibold">{cancelledBy[activeDate] === 'us' ? 'این جلسه توسط ما لغو شد' : 'این جلسه توسط شرکت‌کننده‌ها لغو شد'}</p>
+                <p className="text-xs text-muted-foreground">
+                  {cancelledBy[activeDate] === 'us' ? `۷ روز به دوره‌ی ${toPersianNum(affectedCount)} نفر اضافه شد.` : 'جلسه سوخت حساب می‌شود و به دوره‌ها روزی اضافه نمی‌شود.'} حضور غیاب برای این جلسه ثبت نمی‌شود.
+                </p>
+              </div>
+            ) : (<>
             {guestForm && (
               <div className="p-4 border-b border-border flex flex-wrap items-end gap-2">
                 <div className="flex-1 min-w-[240px]">
@@ -247,9 +297,27 @@ export default function GroupAttendancePage() {
                 </table>
               </div>
             )}
+            </>)}
           </div>
         </div>
       )}
+
+      <AlertDialog open={!!confirmCancel} onOpenChange={open => { if (!open) setConfirmCancel(null); }}>
+        <AlertDialogContent className="text-center">
+          <AlertDialogHeader className="text-center">
+            <AlertDialogTitle className="text-center">جلسه {activeDate ? formatJalaliShort(activeDate) : ''} لغو شود؟</AlertDialogTitle>
+            <AlertDialogDescription className="text-center block leading-relaxed">
+              {confirmCancel === 'us'
+                ? `لغو توسط ما: به دوره‌ی ${toPersianNum(affectedCount)} نفری که این جلسه را در دوره‌شان داشتند ۷ روز اضافه می‌شود و تاریخ تمدیدشان یک هفته عقب می‌رود.`
+                : 'لغو توسط شرکت‌کننده‌ها: جلسه برای همه سوخت حساب می‌شود و تاریخ تمدید تغییری نمی‌کند.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex items-center justify-center gap-3 sm:justify-center">
+            <AlertDialogCancel className="mx-2">انصراف</AlertDialogCancel>
+            <AlertDialogAction onClick={() => setCancelled(confirmCancel)} className="bg-[#B74B40] hover:bg-[#A03D34] text-white mx-2">لغو جلسه</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

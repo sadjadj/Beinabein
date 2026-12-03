@@ -51,6 +51,14 @@ export function computeGroupTotalSessions(group) {
   }).length;
 }
 
+// Whether a session has begun (date passed, or today and its start time passed).
+// Not begun = can still be cancelled; begun = attendance can be taken.
+export function isSessionStarted(s) {
+  const today = todayGregorian();
+  if (s.date !== today) return s.date < today;
+  return !s.start_time || padTime(s.start_time) <= nowTehranTime();
+}
+
 // Sessions held within a given Jalali month key "jy-jm"
 export function computeGroupSessionsInMonth(group, monthKey) {
   if (!monthKey) return [];

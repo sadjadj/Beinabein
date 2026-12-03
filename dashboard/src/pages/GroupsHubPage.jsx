@@ -1,14 +1,18 @@
 import React from 'react';
 import { useUrlTab } from '@/hooks/useUrlTab';
-import { Layers, ClipboardCheck, ClipboardList, History, BarChart3 } from 'lucide-react';
+import { Layers, ClipboardCheck, ClipboardList, History, BarChart3, RefreshCw } from 'lucide-react';
+import { useClubRenewalCount } from '@/hooks/useClubRenewalCount';
+import { toPersianNum } from '@/lib/stats';
 import GroupsPage from '@/pages/GroupsPage';
 import GroupAttendanceListPage from '@/pages/GroupAttendanceListPage';
 import GroupRegistrationsPage from '@/pages/GroupRegistrationsPage';
 import GroupHistoryTab from '@/components/groups/GroupHistoryTab';
 import GroupsReportTab from '@/components/groups/GroupsReportTab';
+import ClubRenewalsTab from '@/components/groups/ClubRenewalsTab';
 
 const tabs = [
   { key: 'registrations', label: 'ثبت نام انجمن‌ها', icon: ClipboardList, Component: GroupRegistrationsPage },
+  { key: 'renewals', label: 'تمدید', icon: RefreshCw, Component: ClubRenewalsTab, isPlain: true },
   { key: 'attendance', label: 'حضور غیاب', icon: ClipboardCheck, Component: GroupAttendanceListPage },
   { key: 'manage', label: 'مدیریت انجمن‌ها', icon: Layers, Component: GroupsPage },
   { key: 'history', label: 'تاریخچه ثبت نام‌ها', icon: History, Component: GroupHistoryTab, isPlain: true },
@@ -19,6 +23,7 @@ export default function GroupsHubPage() {
   const [tab, setTab] = useUrlTab('tab', 'registrations', tabs.map(t => t.key));
   const active = tabs.find(t => t.key === tab) || tabs[0];
   const ActiveComponent = active.Component;
+  const renewalCount = useClubRenewalCount();
 
   return (
     <div>
@@ -43,6 +48,9 @@ export default function GroupsHubPage() {
                 >
                   <t.icon className="w-4 h-4 flex-shrink-0" />
                   {t.label}
+                  {t.key === 'renewals' && renewalCount > 0 && (
+                    <span className="min-w-5 h-5 px-1.5 rounded-full bg-[#B74B40] text-white text-xs font-bold inline-flex items-center justify-center" title="در انتظار تمدید">{toPersianNum(renewalCount)}</span>
+                  )}
                 </button>
               );
             })}

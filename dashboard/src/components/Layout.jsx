@@ -4,6 +4,7 @@ import { LayoutDashboard, Users, Briefcase, Coffee, GraduationCap, Calendar, Wal
 import { exportAllData } from '@/lib/exportAllData';
 import { useAuth } from '@/lib/AuthContext';
 import { useInstallmentDueCount } from '@/hooks/useInstallmentDueCount';
+import { useClubRenewalCount } from '@/hooks/useClubRenewalCount';
 import { toPersianNum } from '@/lib/stats';
 
 const standaloneItems = [
@@ -33,6 +34,7 @@ export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState({});
   const installmentDueCount = useInstallmentDueCount();
+  const renewalCount = useClubRenewalCount();
 
   const handleLogout = () => {
     logout();
@@ -76,6 +78,9 @@ export default function Layout() {
             <span>{item.label}</span>
             {item.path === '/finance' && installmentDueCount > 0 && (
               <span className="mr-auto min-w-5 h-5 px-1.5 rounded-full bg-[#B74B40] text-white text-xs font-bold inline-flex items-center justify-center" title="اقساط سررسید امروز و معوق">{toPersianNum(installmentDueCount)}</span>
+            )}
+            {item.path === '/clubs' && renewalCount > 0 && (
+              <span className="mr-auto min-w-5 h-5 px-1.5 rounded-full bg-[#B74B40] text-white text-xs font-bold inline-flex items-center justify-center" title="در انتظار تمدید">{toPersianNum(renewalCount)}</span>
             )}
           </Link>
         );
