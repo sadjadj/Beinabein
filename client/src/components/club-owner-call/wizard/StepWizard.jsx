@@ -11,6 +11,7 @@ import FormBasic, { isValid as basicValid } from "../steps/FormBasic";
 import FormQuestions, { isValid as questionsValid } from "../steps/FormQuestions";
 import FormAttendance, { isValid as attendanceValid } from "../steps/FormAttendance";
 import FormSubmitted from "../steps/FormSubmitted";
+import { TwoBasic, TwoAbout, TwoExperience, basicValid as twoBasicValid, aboutValid, experienceValid } from "../steps/CallTwoForms";
 
 const text = (id, props) => ({ id, nextLabel: "ادامه", component: StepText, props });
 
@@ -42,7 +43,7 @@ const steps = [
   { id: "form-questions", nextLabel: "ادامه", component: FormQuestions, valid: questionsValid, isWhite: true },
   { id: "form-attend", nextLabel: "ارسال درخواست", component: FormAttendance, valid: attendanceValid, isLast: true, isWhite: true },
 ];
-// The second call (/club-owner-call-2): its own wording, the same form for now.
+// The second call (/club-owner-call-2): its own wording and its own form.
 const defaultSteps = steps;
 
 export const callTwoSteps = [
@@ -51,11 +52,12 @@ export const callTwoSteps = [
     subtitle: "برای آدم‌هایی که می‌خواهند با ساختن جمع دنیا را قابل تحمل‌تر کنند.",
   } },
   text("problem", {
+    title: "ساخت انجمن در بینابین",
     paragraphs: [
-      "انجمن‌های بینابین ادامه‌دار، اقتصادی و مشارکتی‌اند. اگر توانایی تشکیل یک جمع را دارید و به عنوان راه امرار معاش به آن نگاه نمی‌کنید. لطفا برای ساخت انجمنی در بینابین فرمی که در ادامه وجود دارد را پر کنید.",
+      "انجمن‌های بینابین ادامه‌دار، اقتصادی و مشارکتی‌اند. اگر توانایی تشکیل یک جمع را دارید و به عنوان راه امرار معاش به آن نگاه نمی‌کنید، لطفا برای ساخت انجمنی در بینابین فرمی که در ادامه وجود دارد را پر کنید.",
       "*برای آشنایی بیشتر با مفهوم انجمن روی لینک زیر بزنید و ویدیو توضیح را تماشا کنید.",
     ],
-    link: "https://www.instagram.com/reel/DffaS78sBRF/?hvrq=YTQ1Mm96dTgydWx5",
+    link: { label: "تماشای ویدیو", href: "https://www.instagram.com/reel/DffaS78sBRF/?hvrq=YTQ1Mm96dTgydWx5" },
   }),
   { id: "apply", nextLabel: "شروع فرم", component: StepCTA, bigButton: true, isDark: true, props: {
     paragraphs: [
@@ -63,7 +65,9 @@ export const callTwoSteps = [
       "در صورت فراهم بودن امکان همکاری، از طریق تلگرام خبرتان می‌کنیم.",
     ],
   } },
-  ...steps.filter((s) => s.id.startsWith("form-")),
+  { id: "form-basic", nextLabel: "ادامه", component: TwoBasic, valid: twoBasicValid, isWhite: true },
+  { id: "form-about", nextLabel: "ادامه", component: TwoAbout, valid: aboutValid, isWhite: true },
+  { id: "form-experience", nextLabel: "ارسال درخواست", component: TwoExperience, valid: experienceValid, isLast: true, isWhite: true },
 ];
 
 // Counter: the intro is unnumbered, every page after it counts 01, 02, …

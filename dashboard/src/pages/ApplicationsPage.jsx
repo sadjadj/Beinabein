@@ -8,7 +8,7 @@ import { TableSkeleton } from '@/components/SkeletonPatterns';
 import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import TablePager, { usePaged } from '@/components/TablePager';
-import { callIdOf } from '@/lib/calls';
+import { callIdOf, CALL_FIELDS } from '@/lib/calls';
 
 // Submissions from the public club-owner-call form (client/ at /club-owner-call).
 const STATUSES = [
@@ -37,6 +37,7 @@ function Row({ label, children }) {
 // One call's submissions; the list of calls is CallsPage.
 export default function ApplicationsPage() {
   const { callId } = useParams();
+  const fields = CALL_FIELDS[callId]; // set for calls whose form differs from the first one
   const [call, setCall] = useState(null);
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -139,7 +140,7 @@ export default function ApplicationsPage() {
                   <th className="w-10 p-3"><span className="sr-only">ستاره</span></th>
                   <th className="text-right p-3 font-medium">نام</th>
                   <th className="text-right p-3 font-medium">شماره تماس</th>
-                  <th className="text-center p-3 font-medium">امکان حضور</th>
+                  {!fields && <th className="text-center p-3 font-medium">امکان حضور</th>}
                   <th className="text-center p-3 font-medium">وضعیت</th>
                   <th className="text-center p-3 font-medium">جزئیات</th>
                 </tr>
@@ -154,11 +155,13 @@ export default function ApplicationsPage() {
                     </td>
                     <td className="p-3 font-medium">{a.full_name || '—'}</td>
                     <td className="p-3"><span dir="ltr">{a.phone || '—'}</span></td>
-                    <td className="p-3 text-center">
-                      {a.can_attend === 'yes'
-                        ? <Check className="w-4 h-4 text-green-600 inline" aria-label="بله" />
-                        : <X className="w-4 h-4 text-muted-foreground inline" aria-label="خیر" />}
-                    </td>
+                    {!fields && (
+                      <td className="p-3 text-center">
+                        {a.can_attend === 'yes'
+                          ? <Check className="w-4 h-4 text-green-600 inline" aria-label="بله" />
+                          : <X className="w-4 h-4 text-muted-foreground inline" aria-label="خیر" />}
+                      </td>
+                    )}
                     <td className="p-3 text-center">
                       <span className={`text-xs px-2.5 py-1 rounded-full whitespace-nowrap ${statusOf(a.status).className}`}>{statusOf(a.status).label}</span>
                     </td>
@@ -187,7 +190,7 @@ export default function ApplicationsPage() {
                 <div className="grid grid-cols-2 gap-x-8 gap-y-6">
                   <Row label="شماره تماس"><span dir="ltr">{open.phone || '—'}</span></Row>
                   <Row label="تاریخ ثبت">{open.created_date ? formatJalali(open.created_date) : '—'}</Row>
-                  <Row label="امکان حضور در دورهمی">{open.can_attend === 'yes' ? 'بله' : open.can_attend === 'no' ? 'خیر' : '—'}</Row>
+                  {!fields && <Row label="امکان حضور در دورهمی">{open.can_attend === 'yes' ? 'بله' : open.can_attend === 'no' ? 'خیر' : '—'}</Row>}
                   <Row label="وضعیت">
                     <select
                       value={open.status || 'submitted'}
@@ -199,9 +202,15 @@ export default function ApplicationsPage() {
                     </select>
                   </Row>
                 </div>
-                <Row label="موضوعاتی که می‌تواند حولشان جمع بسازد">
-                  <p className="leading-8 whitespace-pre-wrap">{open.topics || '—'}</p>
-                </Row>
+                {fields ? fields.map(([key, label]) => (
+                  <Row key={key} label={label}>
+                    <p className="leading-8 whitespace-pre-wrap">{open[key] || '—'}</p>
+                  </Row>
+                )) : (
+                  <Row label="موضوعاتی که می‌تواند حولشان جمع بسازد">
+                    <p className="leading-8 whitespace-pre-wrap">{open.topics || '—'}</p>
+                  </Row>
+                )}
                 <Row label="صفحه‌ی معرفی"><LinkValue href={open.work_link} /></Row>
                 <Row label="لینک رزومه"><LinkValue href={open.resume} /></Row>
                 <Row label="فایل رزومه">

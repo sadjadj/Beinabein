@@ -9,7 +9,7 @@ const MAX_BYTES = 5 * 1024 * 1024; // same cap the API enforces
 
 // Optional resume PDF, uploaded as soon as it's picked; the application only
 // carries the returned file id.
-function ResumeUpload({ formData, updateField }) {
+export function ResumeUpload({ formData, updateField }) {
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(0);
   const uploading = !!formData.resume_uploading;
