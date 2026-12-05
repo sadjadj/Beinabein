@@ -15,7 +15,7 @@ const standaloneItems = [
   { path: '/clubs', label: 'انجمن‌ها', icon: Layers },
   { path: '/store', label: 'فروشگاه', icon: ShoppingBag },
   { path: '/people', label: 'افراد', icon: Users },
-  { path: '/applications', label: 'فراخوان', icon: Megaphone },
+  { path: '/applications', label: 'فراخوان‌ها', icon: Megaphone },
   { path: '/finance', label: 'مالی', icon: Wallet },
 ];
 

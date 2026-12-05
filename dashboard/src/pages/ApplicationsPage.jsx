@@ -92,15 +92,15 @@ export default function ApplicationsPage() {
   const paged = usePaged(filtered, [search, statusFilter, sortBy].join('|'));
 
   return (
-    <div className="p-4 md:p-6 space-y-6 max-w-5xl mx-auto">
+    <div className="p-4 md:p-8 space-y-8 max-w-5xl mx-auto">
       <div>
         <Link to="/applications" className="text-sm text-muted-foreground hover:text-[#B74B40]">→ همه‌ی فراخوان‌ها</Link>
-        <h1 className="text-2xl font-bold mt-2">{call?.title || 'فراخوان'}</h1>
-        <p className="text-sm text-muted-foreground mt-1">درخواست‌هایی که از فرم این فراخوان ثبت شده‌اند</p>
+        <h1 className="text-2xl font-bold mt-4">{call?.title || 'فراخوان'}</h1>
+        <p className="text-sm text-muted-foreground mt-2">درخواست‌هایی که از فرم این فراخوان ثبت شده‌اند</p>
       </div>
 
       <div className="bg-white rounded-xl border border-border overflow-hidden">
-        <div className="p-4 border-b border-border space-y-3">
+        <div className="p-5 md:p-6 border-b border-border space-y-5">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <h3 className="text-sm font-semibold">درخواست‌ها ({toPersianNum(filtered.length)})</h3>
             <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -122,7 +122,7 @@ export default function ApplicationsPage() {
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-1 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
             {[['', 'همه'], ...STATUSES.map(s => [s.key, s.label]), ['starred', 'ستاره‌دار']].map(([val, lbl]) => (
               <button key={val} onClick={() => setStatusFilter(val)} className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${statusFilter === val ? 'bg-[#B74B40] text-white' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>{lbl}</button>
             ))}
@@ -137,35 +137,35 @@ export default function ApplicationsPage() {
             <table className="w-full text-sm">
               <thead className="bg-muted/50">
                 <tr>
-                  <th className="w-10 p-3"><span className="sr-only">ستاره</span></th>
-                  <th className="text-right p-3 font-medium">نام</th>
-                  <th className="text-right p-3 font-medium">شماره تماس</th>
-                  {!fields && <th className="text-center p-3 font-medium">امکان حضور</th>}
-                  <th className="text-center p-3 font-medium">وضعیت</th>
-                  <th className="text-center p-3 font-medium">جزئیات</th>
+                  <th className="w-12 px-4 py-4"><span className="sr-only">ستاره</span></th>
+                  <th className="text-right px-5 py-4 font-medium">نام</th>
+                  <th className="text-right px-5 py-4 font-medium">شماره تماس</th>
+                  {!fields && <th className="text-center px-5 py-4 font-medium">امکان حضور</th>}
+                  <th className="text-center px-5 py-4 font-medium">وضعیت</th>
+                  <th className="text-center px-5 py-4 font-medium">جزئیات</th>
                 </tr>
               </thead>
               <tbody>
                 {paged.pageRows.map(a => (
                   <tr key={a.id} className="border-t border-border hover:bg-muted/30">
-                    <td className="p-3 text-center">
+                    <td className="px-5 py-4 text-center">
                       <button onClick={() => save(a.id, { starred: !a.starred })} aria-label={a.starred ? 'برداشتن ستاره' : 'ستاره زدن'} aria-pressed={!!a.starred} className="p-1 rounded hover:bg-muted">
                         <Star className={`w-4 h-4 ${a.starred ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground/40'}`} />
                       </button>
                     </td>
-                    <td className="p-3 font-medium">{a.full_name || '—'}</td>
-                    <td className="p-3"><span dir="ltr">{a.phone || '—'}</span></td>
+                    <td className="px-5 py-4 font-medium">{a.full_name || '—'}</td>
+                    <td className="px-5 py-4"><span dir="ltr">{a.phone || '—'}</span></td>
                     {!fields && (
-                      <td className="p-3 text-center">
+                      <td className="px-5 py-4 text-center">
                         {a.can_attend === 'yes'
                           ? <Check className="w-4 h-4 text-green-600 inline" aria-label="بله" />
                           : <X className="w-4 h-4 text-muted-foreground inline" aria-label="خیر" />}
                       </td>
                     )}
-                    <td className="p-3 text-center">
+                    <td className="px-5 py-4 text-center">
                       <span className={`text-xs px-2.5 py-1 rounded-full whitespace-nowrap ${statusOf(a.status).className}`}>{statusOf(a.status).label}</span>
                     </td>
-                    <td className="p-3 text-center">
+                    <td className="px-5 py-4 text-center">
                       <button onClick={() => setOpenId(a.id)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs hover:border-[#B74B40] hover:text-[#B74B40]">
                         <Eye className="w-3.5 h-3.5" /> جزئیات
                       </button>
