@@ -105,6 +105,12 @@ async function initDb() {
     `INSERT INTO entities (collection, id, data) VALUES ('Call', 'club-owner', $1) ON CONFLICT DO NOTHING`,
     [{ title: 'فراخوان جمع‌سازها', is_open: true, created_date: '2026-10-01T00:00:00.000Z' }]
   );
+  // The second call's form is /club-owner-call-2. It starts closed so it doesn't go
+  // live with the deploy; open it from the dashboard's فراخوان list when it's ready.
+  await pool.query(
+    `INSERT INTO entities (collection, id, data) VALUES ('Call', 'club-owner-2', $1) ON CONFLICT DO NOTHING`,
+    [{ title: 'فراخوان جمع‌سازها ۰۲', is_open: false, created_date: '2026-12-05T00:00:00.000Z' }]
+  );
 }
 
 module.exports = { pool, initDb };

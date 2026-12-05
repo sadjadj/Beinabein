@@ -14,7 +14,7 @@ import FormSubmitted from "../steps/FormSubmitted";
 
 const text = (id, props) => ({ id, nextLabel: "ادامه", component: StepText, props });
 
-export const steps = [
+const steps = [
   { id: "intro", nextLabel: "شروع", component: StepIntro },
   text("problem", {
     title: "مسئله جمع‌های این روزها",
@@ -42,13 +42,34 @@ export const steps = [
   { id: "form-questions", nextLabel: "ادامه", component: FormQuestions, valid: questionsValid, isWhite: true },
   { id: "form-attend", nextLabel: "ارسال درخواست", component: FormAttendance, valid: attendanceValid, isLast: true, isWhite: true },
 ];
+// The second call (/club-owner-call-2): its own wording, the same form for now.
+const defaultSteps = steps;
+
+export const callTwoSteps = [
+  { id: "intro", nextLabel: "شروع", component: StepIntro, props: {
+    label: "فراخوان ۰۲",
+    subtitle: "برای آدم‌هایی که می‌خواهند با ساختن جمع دنیا را قابل تحمل‌تر کنند.",
+  } },
+  text("problem", {
+    paragraphs: [
+      "انجمن‌های بینابین ادامه‌دار، اقتصادی و مشارکتی‌اند. اگر توانایی تشکیل یک جمع را دارید و به عنوان راه امرار معاش به آن نگاه نمی‌کنید. لطفا برای ساخت انجمنی در بینابین فرمی که در ادامه وجود دارد را پر کنید.",
+      "*برای آشنایی بیشتر با مفهوم انجمن روی لینک زیر بزنید و ویدیو توضیح را تماشا کنید.",
+    ],
+    link: "https://www.instagram.com/reel/DffaS78sBRF/?hvrq=YTQ1Mm96dTgydWx5",
+  }),
+  { id: "apply", nextLabel: "شروع فرم", component: StepCTA, bigButton: true, isDark: true, props: {
+    paragraphs: [
+      "برای شرکت در دورهمی لطفا فرم پیش رو را پر کنید. در این فرم قرار است کمی بیشتر با شما آشنا شویم.",
+      "در صورت فراهم بودن امکان همکاری، از طریق تلگرام خبرتان می‌کنیم.",
+    ],
+  } },
+  ...steps.filter((s) => s.id.startsWith("form-")),
+];
+
 // Counter: the intro is unnumbered, every page after it counts 01, 02, …
 const toFa = (s) => s.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
 export const pad = (n) => toFa(String(n).padStart(2, "0"));
-export const TOTAL = pad(steps.length - 1);
 
-// This form's call (فراخوان) in the dashboard; the API refuses submissions once it closes.
-const CALL_ID = "club-owner";
 const isCallOpen = (call) => {
   if (!call || call.is_open === false) return false;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(new Date());
@@ -66,7 +87,9 @@ function CallClosed({ title }) {
   );
 }
 
-export default function StepWizard() {
+// callId: this form's call (فراخوان) in the dashboard; the API refuses submissions once it closes.
+export default function StepWizard({ callId = "club-owner", steps = defaultSteps }) {
+  const TOTAL = pad(steps.length - 1);
   const [call, setCall] = useState(null); // null while loading or if the check fails: the form stays usable
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState({});
@@ -81,7 +104,7 @@ export default function StepWizard() {
     setMoreBelow(!!el && el.scrollHeight - el.scrollTop - el.clientHeight > 8);
   };
 
-  useEffect(() => { api.getCall(CALL_ID).then(setCall).catch(() => {}); }, []);
+  useEffect(() => { api.getCall(callId).then(setCall).catch(() => {}); }, [callId]);
 
   useEffect(() => {
     if (contentRef.current) contentRef.current.scrollTop = 0;
@@ -97,7 +120,7 @@ export default function StepWizard() {
     setSubmitError("");
     try {
       const { resume_uploading, ...application } = formData; // UI-only flag, not stored
-      await api.createApplication({ ...application, call_id: CALL_ID });
+      await api.createApplication({ ...application, call_id: callId });
       setSubmitted(true);
     } catch (err) {
       // The API's own messages (e.g. too many submissions) are Persian and worth showing as-is.

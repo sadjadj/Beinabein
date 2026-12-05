@@ -9,7 +9,7 @@ import PanelPage from '@/pages/PanelPage';
 import JoinPage from '@/pages/JoinPage';
 import ResultPage from '@/pages/ResultPage';
 import { AboutPage, ContactPage } from '@/pages/InfoPage';
-import StepWizard from '@/components/club-owner-call/wizard/StepWizard';
+import StepWizard, { callTwoSteps } from '@/components/club-owner-call/wizard/StepWizard';
 
 // BrowserRouter keeps the previous page's scroll position, so a new page would
 // open halfway down. Back/forward (POP) is left alone so the browser restores it.
@@ -29,6 +29,7 @@ export default function App() {
       <Routes>
         {/* Placeholder path — final URL not decided yet. */}
         <Route path="/club-owner-call" element={<div className="club-owner-call"><StepWizard /></div>} />
+        <Route path="/club-owner-call-2" element={<div className="club-owner-call"><StepWizard key="club-owner-2" callId="club-owner-2" steps={callTwoSteps} /></div>} />
         <Route path="/" element={<ComingSoonPage />} />
         <Route path="/clubs" element={<ClubsPage />} />
         <Route path="/clubs/:id" element={<ClubDetailPage />} />
