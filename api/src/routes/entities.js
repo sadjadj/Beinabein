@@ -13,7 +13,15 @@ const router = express.Router();
 // Signup flow is fully anonymous — these are the only reads/writes it's allowed.
 // Everything else on every other entity needs an admin. Scoped to the exact
 // action, not just method+entity, so e.g. POST Person/bulk still needs admin.
-const PUBLIC_ACTIONS = new Set(['list:Workshop', 'get:Workshop', 'create:Person', 'create:WorkshopPurchase', 'create:Application']);
+const PUBLIC_ACTIONS = new Set(['list:Workshop', 'get:Workshop', 'create:Person', 'create:WorkshopPurchase', 'create:Application', 'get:Call']);
+
+// A call takes submissions until it is closed by hand or its deadline (a Tehran date) has passed.
+// Same rule as dashboard/src/lib/calls.js.
+function isCallOpen(call) {
+  if (!call || call.is_open === false) return false;
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' }).format(new Date());
+  return !call.deadline || call.deadline >= today;
+}
 
 function publicOr(action) {
   return (req, res, next) => {
@@ -160,6 +168,9 @@ router.post('/:name', publicOr('create'), async (req, res, next) => {
       // answer as if it worked so they don't retry, and store nothing.
       if (data.website) return res.status(201).json({});
       delete data.website;
+      data.call_id = String(data.call_id || 'club-owner');
+      const call = await pool.query(`SELECT data FROM entities WHERE collection = 'Call' AND id = $1`, [data.call_id]);
+      if (!isCallOpen(call.rows[0]?.data)) return res.status(403).json({ error: 'این فراخوان بسته شده است.' });
       // Public club-owner-call submissions always start unreviewed — the sender
       // can't pre-set their own status; only admins move it on from there.
       data.status = 'submitted';

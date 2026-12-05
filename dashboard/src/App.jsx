@@ -44,6 +44,7 @@ const ReturnsPage = lazy(() => import('@/pages/ReturnsPage'));
 const ExpensesPage = lazy(() => import('@/pages/ExpensesPage'));
 const SpacesPage = lazy(() => import('@/pages/SpacesPage'));
 const ApplicationsPage = lazy(() => import('@/pages/ApplicationsPage'));
+const CallsPage = lazy(() => import('@/pages/CallsPage'));
 const WorkshopProfile = lazy(() => import('@/pages/WorkshopProfile'));
 const WorkspaceOrderDetail = lazy(() => import('@/pages/WorkspaceOrderDetail'));
 const InvoiceDetail = lazy(() => import('@/pages/InvoiceDetail'));
@@ -89,7 +90,8 @@ const AuthenticatedApp = () => {
       <Route path="/returns" element={<ReturnsPage />} />
       <Route path="/expenses" element={<ExpensesPage />} />
       <Route path="/spaces" element={<SpacesPage />} />
-      <Route path="/applications" element={<ApplicationsPage />} />
+      <Route path="/applications" element={<CallsPage />} />
+      <Route path="/applications/:callId" element={<ApplicationsPage />} />
       <Route path="/workshops/:id" element={<WorkshopProfile />} />
       <Route path="/workspace/:id" element={<WorkspaceOrderDetail />} />
       <Route path="/accounting/:type/:id" element={<InvoiceDetail />} />

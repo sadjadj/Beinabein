@@ -47,7 +47,27 @@ const toFa = (s) => s.replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
 export const pad = (n) => toFa(String(n).padStart(2, "0"));
 export const TOTAL = pad(steps.length - 1);
 
+// This form's call (فراخوان) in the dashboard; the API refuses submissions once it closes.
+const CALL_ID = "club-owner";
+const isCallOpen = (call) => {
+  if (!call || call.is_open === false) return false;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tehran" }).format(new Date());
+  return !call.deadline || call.deadline >= today;
+};
+
+function CallClosed({ title }) {
+  return (
+    <div className="max-w-[390px] mx-auto min-h-[100dvh] bg-white px-6 flex flex-col items-center justify-center gap-4 text-center">
+      <BeinabeinLogo />
+      <h1 className="text-[20px] font-bold text-[#0A0A0A] mt-4">{title || "این فراخوان"} بسته شده است</h1>
+      <p className="text-[14px] leading-7 text-[#525252]">مهلت ثبت درخواست تمام شده است. از همه‌ی کسانی که درخواست فرستادند ممنونیم.</p>
+      <a href="/" className="mt-2 inline-flex items-center justify-center min-h-[44px] px-5 rounded-[10px] border border-[#E2E2E2] text-[14px] text-[#0A0A0A]">بازگشت به بینابین</a>
+    </div>
+  );
+}
+
 export default function StepWizard() {
+  const [call, setCall] = useState(null); // null while loading or if the check fails: the form stays usable
   const [step, setStep] = useState(0);
   const [formData, setFormData] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -60,6 +80,8 @@ export default function StepWizard() {
     const el = contentRef.current;
     setMoreBelow(!!el && el.scrollHeight - el.scrollTop - el.clientHeight > 8);
   };
+
+  useEffect(() => { api.getCall(CALL_ID).then(setCall).catch(() => {}); }, []);
 
   useEffect(() => {
     if (contentRef.current) contentRef.current.scrollTop = 0;
@@ -75,7 +97,7 @@ export default function StepWizard() {
     setSubmitError("");
     try {
       const { resume_uploading, ...application } = formData; // UI-only flag, not stored
-      await api.createApplication(application);
+      await api.createApplication({ ...application, call_id: CALL_ID });
       setSubmitted(true);
     } catch (err) {
       // The API's own messages (e.g. too many submissions) are Persian and worth showing as-is.
@@ -89,6 +111,8 @@ export default function StepWizard() {
     setFormData({});
     setSubmitted(false);
   };
+
+  if (call && !isCallOpen(call) && !submitted) return <CallClosed title={call.title} />;
 
   const StepComponent = steps[step].component;
   // Derived from formData here, not reported by the form, so it is never a keystroke behind.

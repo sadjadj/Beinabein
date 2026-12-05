@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { Check, X, Eye, Trash2, Download, Search, Star } from 'lucide-react';
 import { toPersianNum } from '@/lib/stats';
@@ -7,6 +8,7 @@ import { TableSkeleton } from '@/components/SkeletonPatterns';
 import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import TablePager, { usePaged } from '@/components/TablePager';
+import { callIdOf } from '@/lib/calls';
 
 // Submissions from the public club-owner-call form (client/ at /club-owner-call).
 const STATUSES = [
@@ -32,7 +34,10 @@ function Row({ label, children }) {
   );
 }
 
+// One call's submissions; the list of calls is CallsPage.
 export default function ApplicationsPage() {
+  const { callId } = useParams();
+  const [call, setCall] = useState(null);
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState(null);
@@ -44,11 +49,13 @@ export default function ApplicationsPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      setApplications(await base44.entities.Application.list('-created_date'));
+      const [c, apps] = await Promise.all([base44.entities.Call.get(callId).catch(() => null), base44.entities.Application.list('-created_date')]);
+      setCall(c);
+      setApplications(apps.filter(a => callIdOf(a) === callId));
     } finally { setLoading(false); }
   };
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => { fetchData(); }, [callId]);
 
   const save = async (id, patch) => {
     setApplications(list => list.map(a => (a.id === id ? { ...a, ...patch } : a)));
@@ -86,8 +93,9 @@ export default function ApplicationsPage() {
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-5xl mx-auto">
       <div>
-        <h1 className="text-2xl font-bold">فراخوان</h1>
-        <p className="text-sm text-muted-foreground mt-1">درخواست‌هایی که از فرم فراخوان جمع‌سازها ثبت شده‌اند</p>
+        <Link to="/applications" className="text-sm text-muted-foreground hover:text-[#B74B40]">→ همه‌ی فراخوان‌ها</Link>
+        <h1 className="text-2xl font-bold mt-2">{call?.title || 'فراخوان'}</h1>
+        <p className="text-sm text-muted-foreground mt-1">درخواست‌هایی که از فرم این فراخوان ثبت شده‌اند</p>
       </div>
 
       <div className="bg-white rounded-xl border border-border overflow-hidden">

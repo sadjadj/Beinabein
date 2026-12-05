@@ -71,7 +71,7 @@ export default function Layout() {
   const renderNav = () => (
     <nav className="flex flex-col gap-1 p-3">
       {standaloneItems.map(item => {
-        const active = location.pathname === item.path;
+        const active = location.pathname === item.path || (item.path !== '/' && location.pathname.startsWith(item.path + '/'));
         return (
           <Link key={item.path} to={item.path} className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${active ? 'bg-[#FDF2F1] text-[#B74B40]' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
             <item.icon className="w-5 h-5 flex-shrink-0" />

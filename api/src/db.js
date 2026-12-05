@@ -98,6 +98,13 @@ async function initDb() {
       await pool.query(`INSERT INTO entities (collection, id, data) VALUES ('ExpenseCategory', $1, $2) ON CONFLICT DO NOTHING`, [id, data]);
     }
   }
+
+  // The first call (فراخوان), from before calls existed: every Application
+  // without a call_id belongs to it, and the public /club-owner-call form posts to it.
+  await pool.query(
+    `INSERT INTO entities (collection, id, data) VALUES ('Call', 'club-owner', $1) ON CONFLICT DO NOTHING`,
+    [{ title: 'فراخوان جمع‌سازها', is_open: true, created_date: '2026-10-01T00:00:00.000Z' }]
+  );
 }
 
 module.exports = { pool, initDb };
