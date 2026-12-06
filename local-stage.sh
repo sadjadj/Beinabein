@@ -6,8 +6,9 @@
 #
 #   sh local-stage.sh
 #
-# Workshop join runs in fake mode here (codes shown on the page, fake gateway).
-# Try the Zarinpal sandbox instead: JOIN_FAKE=0 ZARINPAL_SANDBOX=1 ZARINPAL_MERCHANT_ID=... sh local-stage.sh
+# Online joining is closed here like on the live site (the «به‌زودی» dialog).
+# Fake mode (codes shown on the page, fake gateway): JOIN_FAKE=1 sh local-stage.sh
+# Zarinpal sandbox: ZARINPAL_SANDBOX=1 ZARINPAL_MERCHANT_ID=... sh local-stage.sh
 #
 # Then open http://localhost:3000/club-owner-call and http://localhost:3000/dashboard
 set -e
@@ -20,5 +21,5 @@ docker start beinabein-stage-pg >/dev/null
 docker build -t beinabein:stage .
 docker rm -f beinabein-stage-app >/dev/null
 docker run -d --name beinabein-stage-app --network beinabein-stage -p 3000:3000 -e DATABASE_URL="$DATABASE_URL" \
-  -e JOIN_FAKE="${JOIN_FAKE:-1}" -e ZARINPAL_MERCHANT_ID -e ZARINPAL_SANDBOX -e SMS_API_KEY beinabein:stage >/dev/null
+  -e JOIN_FAKE="${JOIN_FAKE:-0}" -e ZARINPAL_MERCHANT_ID -e ZARINPAL_SANDBOX -e SMS_API_KEY beinabein:stage >/dev/null
 echo "local stage running: http://localhost:3000 (dashboard at /dashboard)"
