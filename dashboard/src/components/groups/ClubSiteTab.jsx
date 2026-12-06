@@ -30,7 +30,7 @@ export default function ClubSiteTab({ group, groups, facilitators, onSaved }) {
       setSlugs(all.filter(x => x.id !== c?.id).map(x => x.slug).filter(Boolean));
       setForm({
         show_on_site: !!c?.show_on_site, registration_closed: !!c?.registration_closed, slug: c?.slug || '',
-        order: c?.order ?? '', site_price: c?.site_price ?? '', tagline: c?.tagline || '', about: c?.about || '',
+        featured: !!c?.featured, site_price: c?.site_price ?? '', tagline: c?.tagline || '', about: c?.about || '',
         conditions: c?.conditions?.length ? c.conditions : [''], poster_file_id: c?.poster_file_id || '', color: c?.color || '#221e1f',
       });
     });
@@ -57,7 +57,7 @@ export default function ClubSiteTab({ group, groups, facilitators, onSaved }) {
     if (slug && slugs.includes(slug)) return setError('این نشانی مال انجمن دیگری است');
     setSaving(true); setError('');
     try {
-      const data = { ...form, slug, order: form.order === '' ? null : Number(form.order), site_price: Number(form.site_price) || 0, conditions: form.conditions.map(c => c.trim()).filter(Boolean) };
+      const data = { ...form, slug, site_price: Number(form.site_price) || 0, conditions: form.conditions.map(c => c.trim()).filter(Boolean) };
       if (club) await base44.entities.Club.update(club.id, data);
       else {
         // A group made before clubs existed: give it (and its سانس) a club now.
@@ -77,19 +77,16 @@ export default function ClubSiteTab({ group, groups, facilitators, onSaved }) {
         <div className="space-y-3 min-w-0">
           <div className="flex flex-wrap items-center gap-4">
             <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={form.show_on_site} onChange={e => set('show_on_site', e.target.checked)} className="w-4 h-4 accent-[#B74B40]" /> نمایش در سایت</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.featured} onChange={e => set('featured', e.target.checked)} className="w-4 h-4 accent-[#B74B40]" /> پیشنهادی</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.registration_closed} onChange={e => set('registration_closed', e.target.checked)} className="w-4 h-4 accent-[#B74B40]" /> بستن ثبت‌نام (تکمیل)</label>
             {club?.show_on_site && club?.slug && (
-              <a href={`/clubs/${club.slug}`} target="_blank" rel="noreferrer" className="mr-auto flex items-center gap-1 text-xs text-[#B74B40] hover:underline">دیدن در سایت <ExternalLink className="w-3.5 h-3.5" /></a>
+              <a href={`/clubs/${club.slug}`} target="_blank" rel="noreferrer" className="mr-auto flex items-center gap-1 text-xs text-[#B74B40] hover:underline">پیش‌نمایش در سایت <ExternalLink className="w-3.5 h-3.5" /></a>
             )}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="site-slug" className={labelCls}>نشانی صفحه</label>
               <input id="site-slug" dir="ltr" value={form.slug} onChange={e => set('slug', e.target.value)} placeholder="padshahr" className={inputCls} />
-            </div>
-            <div>
-              <label htmlFor="site-order" className={labelCls}>ترتیب در سایت</label>
-              <input id="site-order" type="number" value={form.order} onChange={e => set('order', e.target.value)} className={inputCls} />
             </div>
             <div>
               <label htmlFor="site-price" className={labelCls}>قیمت ماهانه روی سایت (تومان)</label>
@@ -120,12 +117,12 @@ export default function ClubSiteTab({ group, groups, facilitators, onSaved }) {
         </div>
 
         <div className="space-y-3">
-          <span className={labelCls}>پوستر (۳ به ۴)</span>
+          <span className={labelCls}>پوستر</span>
           <div className="aspect-[3/4] rounded-lg overflow-hidden" style={{ backgroundColor: form.color }}>
             {form.poster_file_id && <img src={`/api/images/${form.poster_file_id}`} alt="پوستر" className="w-full h-full object-cover" />}
           </div>
           <label className="inline-flex items-center px-3 py-1.5 rounded-lg border border-border text-xs cursor-pointer hover:bg-muted">
-            {uploading ? 'در حال بارگذاری...' : form.poster_file_id ? 'عوض کردن عکس' : 'انتخاب عکس'}
+            {uploading ? 'در حال بارگذاری...' : form.poster_file_id ? 'ویرایش عکس' : 'انتخاب عکس'}
             <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e => upload(e.target.files[0])} />
           </label>
           <div>

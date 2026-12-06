@@ -66,6 +66,29 @@ export const TAG = {
   blue: 'bg-[#DFEAF6] text-[#2A5582]', // online
   sand: 'bg-[#F2E4D3] text-[#74461C]', // in person
 };
+function FeaturedCard({ club }) {
+  return (
+    <Link to={`/clubs/${club.id}`} className="w-[160px] shrink-0">
+      <Poster club={club} />
+      <div className="mt-[10px] px-2 flex flex-col gap-2">
+        <div className="flex flex-col gap-1">
+          <div>
+            <h3 className="font-display text-base text-[#221E1F]">{club.title}</h3>
+            {club.facilitator_name && <p className="text-xs text-[#7A7879]">با {club.facilitator_name}</p>}
+          </div>
+        </div>
+        <div className="flex flex-col gap-[7px]">
+          <p className="flex items-center gap-[5px] text-xs text-[#7A7879]">
+            <img src="/images/clubs/calendar.svg" width="10" height="10" alt="" />
+            {club.schedule}
+          </p>
+          <p className="text-sm font-bold text-[#221E1F]">{price(club.price)}</p>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
 function ClubRow({ club }) {
   return (
     <Link to={`/clubs/${club.id}`} className="flex gap-[10px] h-[148px]">
@@ -97,10 +120,19 @@ function ClubRow({ club }) {
 
 export default function ClubsPage() {
   const clubs = useClubs();
+  const featured = clubs?.filter((c) => c.featured) || [];
   return (
     <div className="min-h-full bg-white">
       <ClubsHeader />
       <div className="anim-rise mx-auto max-w-[480px] px-3 pb-12">
+        {featured.length > 0 && (
+          <>
+            <h2 className="font-display text-[40px] leading-[1.2] text-[#221E1F] mt-8">انجمن‌های پیشنهادی</h2>
+            <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-3 px-3 mt-[23px]">
+              {featured.map((c) => <FeaturedCard key={c.id} club={c} />)}
+            </div>
+          </>
+        )}
         <h2 className="font-display text-[32px] leading-[1.2] text-[#1B1819] mt-8">همه انجمن‌ها</h2>
         <div className="flex flex-col gap-8 mt-[27px]">
           {clubs?.map((c) => <ClubRow key={c.id} club={c} />)}

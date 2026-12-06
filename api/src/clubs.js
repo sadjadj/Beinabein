@@ -72,6 +72,7 @@ async function siteClubs(slug) {
       color: c.color || '#221e1f',
       image: c.poster_file_id ? `/api/images/${c.poster_file_id}` : '',
       order: c.order ?? null,
+      featured: !!c.featured,
       price: Number(c.site_price) || 0,
       schedule: sessions.map((s) => s.schedule).join('، '),
       sessions,
