@@ -2,7 +2,7 @@
 
 // The public site's clubs, built from the dashboard's data: a Club record with
 // show_on_site, its active سانس (Groups with club_id), the facilitators, and the
-// registration plan picked for the site. Replaces the hand-copied clubs.json.
+// monthly price set for the site (site_price). Replaces the hand-copied clubs.json.
 //
 // Poster images live in the `files` table like resumes (see files.js) and are
 // served publicly by id; only image/* rows are, so resumes stay admin-only.
@@ -46,8 +46,7 @@ async function siteClubs(slug) {
   const groups = (await rowsOf('Group', `AND data->>'club_id' = ANY($2) AND COALESCE((data->>'is_ended')::boolean, false) = false`, [ids]))
     .sort((a, b) => (a.start_date || '').localeCompare(b.start_date || ''));
   const groupIds = groups.map((g) => g.id);
-  const [plans, purchases, facilitators] = await Promise.all([
-    rowsOf('GroupPlan', `AND data->>'group_id' = ANY($2)`, [groupIds]),
+  const [purchases, facilitators] = await Promise.all([
     rowsOf('GroupPurchase', `AND data->>'group_id' = ANY($2)`, [groupIds]),
     rowsOf('Facilitator'),
   ]);
@@ -61,10 +60,6 @@ async function siteClubs(slug) {
       const free = g.capacity ? Math.max(0, g.capacity - taken) : null;
       return { id: g.id, schedule: scheduleText(g), capacity: g.capacity || null, free, full: free === 0 };
     });
-    // Price: the plan picked for the site, else the cheapest active paid plan of the first سانس.
-    const firstPlans = plans.filter((p) => p.group_id === own[0].id && p.is_active !== false);
-    const plan = firstPlans.find((p) => p.name === c.site_plan_name)
-      || firstPlans.filter((p) => p.price_min > 0).sort((a, b) => a.price_min - b.price_min)[0];
     const facs = (c.facilitator_ids || []).map((id) => facilitators.find((f) => f.id === id)).filter(Boolean);
     return {
       id: c.slug,
@@ -77,8 +72,7 @@ async function siteClubs(slug) {
       color: c.color || '#221e1f',
       image: c.poster_file_id ? `/api/images/${c.poster_file_id}` : '',
       order: c.order ?? null,
-      price: plan ? plan.price_min : 0,
-      plan_name: plan?.name || '',
+      price: Number(c.site_price) || 0,
       schedule: sessions.map((s) => s.schedule).join('، '),
       sessions,
       is_full: !!c.registration_closed || sessions.every((s) => s.full),

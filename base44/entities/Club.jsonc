@@ -12,7 +12,7 @@
     "registration_closed": { "type": "boolean", "default": false, "title": "بستن ثبت‌نام" },
     "slug": { "type": "string", "title": "نشانی صفحه" },
     "order": { "type": "number", "title": "ترتیب" },
-    "site_plan_name": { "type": "string", "title": "مدل ثبت‌نام سایت" },
+    "site_price": { "type": "number", "title": "قیمت ماهانه روی سایت (تومان)" },
     "tagline": { "type": "string", "title": "یک خط معرفی" },
     "about": { "type": "string", "title": "درباره انجمن" },
     "conditions": { "type": "array", "items": { "type": "string" }, "default": [], "title": "شرایط عضویت" },

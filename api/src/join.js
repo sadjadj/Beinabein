@@ -117,7 +117,7 @@ router.post('/register', limitPublicSubmissions, async (req, res, next) => {
     }
     await pool.query(
       `INSERT INTO payments (id, authority, amount, data) VALUES ($1, $2, $3, $4)`,
-      [id, authority, amount, { phone, name: fullName, club_id: club.id, group_id: session.id, plan_name: club.plan_name }]
+      [id, authority, amount, { phone, name: fullName, club_id: club.id, group_id: session.id}]
     );
     res.json({ payUrl });
   } catch (err) { next(err); }
@@ -155,7 +155,7 @@ router.get('/callback', async (req, res, next) => {
     const claimed = await pool.query(`UPDATE payments SET status = 'paid', ref_id = $2 WHERE id = $1 AND status = 'pending'`, [pay.id, refId]);
     if (!claimed.rowCount) return done(true);
 
-    const { phone, name, group_id, plan_name } = pay.data;
+    const { phone, name, group_id } = pay.data;
     const g = await pool.query(`SELECT id, data FROM entities WHERE collection = 'Group' AND id = $1`, [group_id]);
     // ponytail: payments started before the clubs sync carry no group_id; none are expected
     // (online joining was never opened). If one appears, register it by hand from the payments table.
@@ -166,7 +166,7 @@ router.get('/callback', async (req, res, next) => {
     else if (!person.rows[0].data.full_name) await pool.query(`UPDATE entities SET data = data || $2 WHERE collection = 'Person' AND id = $1`, [person.rows[0].id, { full_name: name }]);
 
     const purchase = await insertEntity('GroupPurchase', {
-      group_id: group.id, group_title: group.title, month: registrationMonth(group), plan_name: plan_name || '',
+      group_id: group.id, group_title: group.title, month: registrationMonth(group),
       price: pay.amount, quantity: 1, purchase_date: today(), payment_method: 'online', is_paid: true,
       person_name: name, person_phone: phone, description: `ثبت‌نام از سایت — کد پیگیری ${refId}`,
     });

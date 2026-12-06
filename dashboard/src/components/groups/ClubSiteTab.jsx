@@ -13,7 +13,7 @@ const labelCls = 'text-xs text-muted-foreground block mb-1';
 
 // «صفحه سایت»: what only the public site needs, saved on the club's record.
 // Times, capacity and the facilitator come from the سانس and the facilitator's profile.
-export default function ClubSiteTab({ group, groups, plans, facilitators, onSaved }) {
+export default function ClubSiteTab({ group, groups, facilitators, onSaved }) {
   const [club, setClub] = useState(null);
   const [slugs, setSlugs] = useState([]);
   const [form, setForm] = useState(null);
@@ -29,7 +29,7 @@ export default function ClubSiteTab({ group, groups, plans, facilitators, onSave
       setSlugs(all.filter(x => x.id !== c?.id).map(x => x.slug).filter(Boolean));
       setForm({
         show_on_site: !!c?.show_on_site, registration_closed: !!c?.registration_closed, slug: c?.slug || '',
-        order: c?.order ?? '', site_plan_name: c?.site_plan_name || '', tagline: c?.tagline || '', about: c?.about || '',
+        order: c?.order ?? '', site_price: c?.site_price ?? '', tagline: c?.tagline || '', about: c?.about || '',
         conditions: c?.conditions?.length ? c.conditions : [''], poster_file_id: c?.poster_file_id || '', color: c?.color || '#221e1f',
       });
     });
@@ -39,7 +39,6 @@ export default function ClubSiteTab({ group, groups, plans, facilitators, onSave
 
   const set = (k, v) => { setForm(f => ({ ...f, [k]: v })); setSaved(false); };
   const sessions = siblingsOf(group, groups).filter(g => !g.is_ended);
-  const ownPlans = plans.filter(p => p.is_active !== false);
   const facs = (group.facilitator_ids || []).map(id => facilitators.find(f => f.id === id)).filter(Boolean);
 
   const upload = async (file) => {
@@ -52,11 +51,12 @@ export default function ClubSiteTab({ group, groups, plans, facilitators, onSave
 
   const save = async () => {
     const slug = form.slug.trim().toLowerCase();
+    if (form.show_on_site && !(Number(form.site_price) > 0)) return setError('برای نمایش در سایت، قیمت ماهانه را وارد کنید');
     if (form.show_on_site && !SLUG.test(slug)) return setError('نشانی صفحه فقط حروف انگلیسی کوچک، عدد و خط تیره (مثل padshahr)');
     if (slug && slugs.includes(slug)) return setError('این نشانی مال انجمن دیگری است');
     setSaving(true); setError('');
     try {
-      const data = { ...form, slug, order: form.order === '' ? null : Number(form.order), conditions: form.conditions.map(c => c.trim()).filter(Boolean) };
+      const data = { ...form, slug, order: form.order === '' ? null : Number(form.order), site_price: Number(form.site_price) || 0, conditions: form.conditions.map(c => c.trim()).filter(Boolean) };
       if (club) await base44.entities.Club.update(club.id, data);
       else {
         // A group made before clubs existed: give it (and its سانس) a club now.
@@ -91,11 +91,9 @@ export default function ClubSiteTab({ group, groups, plans, facilitators, onSave
               <input id="site-order" type="number" value={form.order} onChange={e => set('order', e.target.value)} className={inputCls} />
             </div>
             <div>
-              <label htmlFor="site-plan" className={labelCls}>قیمت روی سایت (مدل ثبت‌نام)</label>
-              <select id="site-plan" value={form.site_plan_name} onChange={e => set('site_plan_name', e.target.value)} className={inputCls}>
-                <option value="">ارزان‌ترین مدل فعال</option>
-                {ownPlans.map(p => <option key={p.id} value={p.name}>{p.name} — {toPersianNum((p.price_min || 0).toLocaleString())}</option>)}
-              </select>
+              <label htmlFor="site-price" className={labelCls}>قیمت ماهانه روی سایت (تومان)</label>
+              <input id="site-price" type="number" min="0" dir="ltr" value={form.site_price} onChange={e => set('site_price', e.target.value)} className={inputCls} />
+              {Number(form.site_price) > 0 && <p className="text-xs text-muted-foreground mt-1">{Number(form.site_price).toLocaleString('fa-IR')} تومان</p>}
             </div>
           </div>
           <div>

@@ -349,7 +349,7 @@ export default function GroupProfile() {
           </div>
 
           {siteTab ? (
-            <ClubSiteTab group={group} groups={allGroups} plans={plans} facilitators={facilitators} onSaved={fetchData} />
+            <ClubSiteTab group={group} groups={allGroups} facilitators={facilitators} onSaved={fetchData} />
           ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="bg-white rounded-xl border border-border p-5">
