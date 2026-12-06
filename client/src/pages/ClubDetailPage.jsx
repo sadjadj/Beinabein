@@ -43,7 +43,6 @@ function Section({ title, body }) {
 function DetailRows({ club }) {
   const rows = [
     ['زمان', club.schedule],
-    ['جلسه اول', club.first_session],
     ['ظرفیت', club.capacity && `${club.capacity.toLocaleString('fa-IR')} نفر`],
     // Hidden while every club is in person; bring back when one goes online.
     // ['نحوه برگزاری', club.venue],
