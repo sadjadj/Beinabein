@@ -10,7 +10,7 @@ import { toPersianDigits } from '@/lib/jalali';
 const COLORS = [['#117446', 'سبز'], ['#1d6769', 'سبزآبی'], ['#fdd040', 'زرد'], ['#eb8a97', 'صورتی'], ['#cd3a28', 'قرمز'], ['#221e1f', 'مشکی']];
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const inputCls = 'w-full px-3 py-2 rounded-lg border border-input bg-background text-sm';
-const labelCls = 'text-xs text-muted-foreground block mb-1';
+const labelCls = 'text-xs text-muted-foreground block mb-2';
 
 // «صفحه سایت»: what only the public site needs, saved on the club's record.
 // Times, capacity and the facilitator come from the سانس and the facilitator's profile.
@@ -72,9 +72,9 @@ export default function ClubSiteTab({ group, groups, facilitators, onSaved }) {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="bg-white rounded-xl border border-border p-5 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_220px] gap-6">
-        <div className="space-y-3 min-w-0">
+    <div className="space-y-6">
+      <div className="bg-white rounded-xl border border-border p-6 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_220px] gap-8">
+        <div className="space-y-7 min-w-0">
           <div className="flex flex-wrap items-center gap-4">
             <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" checked={form.show_on_site} onChange={e => set('show_on_site', e.target.checked)} className="w-4 h-4 accent-[#B74B40]" /> نمایش در سایت</label>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.featured} onChange={e => set('featured', e.target.checked)} className="w-4 h-4 accent-[#B74B40]" /> پیشنهادی</label>
@@ -83,7 +83,7 @@ export default function ClubSiteTab({ group, groups, facilitators, onSaved }) {
               <a href={`/clubs/${club.slug}`} target="_blank" rel="noreferrer" className="mr-auto flex items-center gap-1 text-xs text-[#B74B40] hover:underline">پیش‌نمایش در سایت <ExternalLink className="w-3.5 h-3.5" /></a>
             )}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="site-slug" className={labelCls}>نشانی صفحه</label>
               <input id="site-slug" dir="ltr" value={form.slug} onChange={e => set('slug', e.target.value)} placeholder="padshahr" className={inputCls} />
@@ -104,7 +104,7 @@ export default function ClubSiteTab({ group, groups, facilitators, onSaved }) {
           </div>
           <div>
             <span className={labelCls}>شرایط عضویت</span>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {form.conditions.map((c, i) => (
                 <div key={i} className="flex items-center gap-2">
                   <input aria-label={`شرط ${i + 1}`} value={c} onChange={e => set('conditions', form.conditions.map((x, j) => j === i ? e.target.value : x))} className={inputCls} />
@@ -116,7 +116,7 @@ export default function ClubSiteTab({ group, groups, facilitators, onSaved }) {
           </div>
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-5">
           <span className={labelCls}>پوستر</span>
           <div className="aspect-[3/4] rounded-lg overflow-hidden" style={{ backgroundColor: form.color }}>
             {form.poster_file_id && <img src={`/api/images/${form.poster_file_id}`} alt="پوستر" className="w-full h-full object-cover" />}
@@ -137,9 +137,9 @@ export default function ClubSiteTab({ group, groups, facilitators, onSaved }) {
         </div>
       </div>
 
-      <div className="bg-[#EFF6FF] rounded-xl p-4 text-sm">
+      <div className="bg-[#EFF6FF] rounded-xl p-5 text-sm">
         <p className="font-medium text-[#1D4ED8] mb-2">این‌ها هم روی سایت می‌آیند (از سانس‌ها و پروفایل راهبر؛ آنجا عوضشان کنید)</p>
-        <div className="space-y-1 text-muted-foreground">
+        <div className="space-y-2 text-muted-foreground">
           {sessions.map(s => <p key={s.id}>{(s.schedule || []).map(x => `${dayLabels[x.day]}‌ها ${toPersianDigits(x.start_time || '')}${x.end_time ? ` تا ${toPersianDigits(x.end_time)}` : ''}`).join('، ')}{s.capacity ? ` · ظرفیت ${toPersianNum(s.capacity)}` : ''}</p>)}
           {!sessions.length && <p>سانس فعالی نیست؛ تا یکی نباشد روی سایت نمی‌آید.</p>}
           <p>راهبر: {facs.map(f => f.full_name).join(' و ') || '—'}{facs.some(f => !f.bio) && ' (بیوی راهبر در پروفایل تسهیلگر خالی است)'}</p>
