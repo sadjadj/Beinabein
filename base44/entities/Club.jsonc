@@ -1,0 +1,13 @@
+{
+  "name": "Club",
+  "type": "object",
+  "properties": {
+    "title": { "type": "string", "title": "اسم انجمن" },
+    "description": { "type": "string", "title": "توضیحات انجمن" },
+    "tags": { "type": "string", "title": "تگ انجمن" },
+    "facilitator_ids": { "type": "array", "items": { "type": "string" }, "default": [], "title": "تسهیلگران" },
+    "facilitator_percentage": { "type": "number", "title": "درصد تسهیلگر" },
+    "facilitator_fixed_amount": { "type": "number", "title": "مبلغ ثابت تسهیلگر" }
+  },
+  "required": ["title"]
+}

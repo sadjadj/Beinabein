@@ -2,6 +2,7 @@
   "name": "Group",
   "type": "object",
   "properties": {
+    "club_id": { "type": "string", "title": "انجمن" },
     "cancelled_sessions": {
       "type": "array",
       "items": {

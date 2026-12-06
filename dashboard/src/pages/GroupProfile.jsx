@@ -14,6 +14,7 @@ import PriceInput from '@/components/PriceInput';
 import PersonSearch from '@/components/PersonSearch';
 import PlanOverflowDialog from '@/components/PlanOverflowDialog';
 import ConfirmDeleteDialog from '@/components/ConfirmDeleteDialog';
+import { siblingsOf, sessionLabel, saveClubShared, addSession, SHARED_FIELDS } from '@/lib/clubs';
 import { getPlanBounds, isFreePlan, isAmountPaid, formatPlanRange } from '@/lib/planPricing';
 
 const jMonths = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
@@ -47,19 +48,25 @@ export default function GroupProfile() {
   const [regForm, setRegForm] = useState({ person_name: '', person_phone: '', price: '', quantity: 1, purchase_date: todayGregorian(), payment_method: 'cash', how_met: '', donation: '', plan_id: '' });
   const [overflow, setOverflow] = useState(null);
   const [deleteRegId, setDeleteRegId] = useState(null);
+  const [allGroups, setAllGroups] = useState([]);
+  const [allPlans, setAllPlans] = useState([]);
+  const [addingSession, setAddingSession] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [g, purchs, sess, facs, spcs, ppl, plns] = await Promise.all([
+      const [g, purchs, sess, facs, spcs, ppl, plns, gs] = await Promise.all([
         base44.entities.Group.get(id),
         base44.entities.GroupPurchase.list('-purchase_date'),
         base44.entities.GroupSession.list('-created_date'),
         base44.entities.Facilitator.list('-created_date'),
         base44.entities.Space.list('-created_date'),
         base44.entities.Person.list('-created_date'),
-        base44.entities.GroupPlan.list('-created_date')
+        base44.entities.GroupPlan.list('-created_date'),
+        base44.entities.Group.list('-start_date')
       ]);
+      setAllGroups(gs);
+      setAllPlans(plns);
       setGroup(g);
       setPurchases(purchs.filter(p => p.group_id === id));
       setSessions(sess.filter(s => s.group_id === id));
@@ -120,18 +127,10 @@ export default function GroupProfile() {
         capacity: Number(form.capacity) || null,
         schedule: (form.schedule || []).map(s => ({ day: s.day, start_time: s.start_time, end_time: s.end_time }))
       };
-      await base44.entities.Group.update(id, payload);
-      if (form.title && form.title !== group.title) {
-        await base44.entities.GroupPurchase.updateMany({ group_id: id }, { $set: { group_title: form.title } });
-        await base44.entities.GroupSession.updateMany({ group_id: id }, { $set: { group_title: form.title } });
-      }
-      const keepIds = new Set((submittedPlans || []).filter(p => p.id).map(p => p.id));
-      const plansToDelete = plans.filter(p => !keepIds.has(p.id));
-      const plansToUpdate = (submittedPlans || []).filter(p => p.id);
-      const plansToAdd = (submittedPlans || []).filter(p => !p.id);
-      for (const p of plansToDelete) await base44.entities.GroupPlan.delete(p.id);
-      if (plansToUpdate.length) await base44.entities.GroupPlan.bulkUpdate(plansToUpdate.map(p => ({ id: p.id, name: p.name, price_min: Number(p.price_min) || 0, price_max: Number(p.price_max) || 0, is_active: p.is_active !== false })));
-      if (plansToAdd.length) await base44.entities.GroupPlan.bulkCreate(plansToAdd.map(p => ({ group_id: id, name: p.name, price_min: Number(p.price_min) || 0, price_max: Number(p.price_max) || 0, is_active: p.is_active !== false })));
+      // This سانس's own fields here; shared details and plans go to every سانس of the club.
+      const own = Object.fromEntries(Object.entries(payload).filter(([k]) => !SHARED_FIELDS.includes(k)));
+      await base44.entities.Group.update(id, own);
+      await saveClubShared(group, allGroups, payload, submittedPlans || [], allPlans);
       setEditing(false);
       fetchData();
     } finally { setSubmitting(false); }
@@ -142,6 +141,9 @@ export default function GroupProfile() {
     await base44.entities.GroupSession.deleteMany({ group_id: id });
     await base44.entities.GroupPlan.deleteMany({ group_id: id });
     await base44.entities.Group.delete(id);
+    const rest = siblingsOf(group, allGroups).filter(s => s.id !== id);
+    if (rest.length) return navigate(`/clubs/${rest[0].id}`, { replace: true });
+    if (group.club_id) await base44.entities.Club.delete(group.club_id);
     navigate('/clubs');
   };
 
@@ -151,6 +153,20 @@ export default function GroupProfile() {
       await base44.entities.Group.update(id, { is_ended: true, ended_at: todayGregorian() });
       fetchData();
     } finally { setEnding(false); }
+  };
+
+  const handleAddSession = async (form) => {
+    setSubmitting(true);
+    try {
+      const created = await addSession(group, {
+        space: form.space || '',
+        start_date: form.start_date,
+        capacity: Number(form.capacity) || null,
+        schedule: (form.schedule || []).map(s => ({ day: s.day, start_time: s.start_time, end_time: s.end_time }))
+      }, allPlans);
+      setAddingSession(false);
+      navigate(`/clubs/${created.id}`);
+    } finally { setSubmitting(false); }
   };
 
   const reactivateGroup = async () => {
@@ -231,6 +247,10 @@ export default function GroupProfile() {
   );
   if (!group) return <div className="p-6 text-center text-muted-foreground">انجمنی یافت نشد</div>;
 
+  const siblings = siblingsOf(group, allGroups.some(g => g.id === group.id) ? allGroups : [group])
+    .sort((a, b) => (a.start_date || '').localeCompare(b.start_date || ''));
+  const multi = siblings.length > 1;
+
   const personByPhone = {};
   persons.forEach(per => { if (per.phone) personByPhone[per.phone] = per; });
   const totalAmount = purchases.reduce((s, p) => s + (p.price || 0) * (p.quantity || 1) + (p.donation || 0), 0);
@@ -256,6 +276,18 @@ export default function GroupProfile() {
           submitLabel="ذخیره تغییرات"
           showDelete={isAdmin}
           onDelete={handleDelete}
+          note={multi ? 'اسم، تگ، توضیحات، تسهیلگران، سهم تسهیلگر و مدل‌های ثبت‌نام برای همه سانس‌های این انجمن عوض می‌شود. روز و ساعت، ظرفیت، فضا و تاریخ شروع فقط برای همین سانس.' : ''}
+        />
+      ) : addingSession ? (
+        <GroupForm
+          sessionOnly
+          note={`سانس جدید برای ${group.title}. اسم، تسهیلگران، توضیحات و مدل‌های ثبت‌نام از انجمن می‌آید.`}
+          initialForm={{ schedule: [], start_date: '', capacity: group.capacity || '', space: group.space || '' }}
+          spaces={spaces}
+          onSubmit={handleAddSession}
+          onCancel={() => setAddingSession(false)}
+          submitting={submitting}
+          submitLabel="ساختن سانس"
         />
       ) : (
         <>
@@ -285,7 +317,7 @@ export default function GroupProfile() {
               <div className="flex items-center gap-2 flex-shrink-0 flex-wrap justify-end">
                 {!group.is_ended ? (
                   <button onClick={endGroup} disabled={ending} className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 text-red-600 text-sm hover:bg-red-50 disabled:opacity-50">
-                    <Ban className="w-3.5 h-3.5" /> پایان انجمن
+                    <Ban className="w-3.5 h-3.5" /> {multi ? 'پایان این سانس' : 'پایان انجمن'}
                   </button>
                 ) : (
                   <button onClick={reactivateGroup} className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-green-200 text-green-600 text-sm hover:bg-green-50">
@@ -297,6 +329,18 @@ export default function GroupProfile() {
                 </button>
               </div>
             </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-border px-3 flex items-center gap-1 overflow-x-auto">
+            {siblings.map(s => (
+              <Link key={s.id} to={`/clubs/${s.id}`} replace className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap ${s.id === id ? 'border-[#B74B40] text-[#B74B40]' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+                <Calendar className="w-4 h-4" /> {sessionLabel(s) || 'سانس'}
+                {s.is_ended && <span className="text-xs text-muted-foreground">(پایان یافته)</span>}
+              </Link>
+            ))}
+            <button onClick={() => setAddingSession(true)} className="mr-auto my-2 flex items-center gap-1 px-3 py-1.5 rounded-lg border border-dashed border-[#B74B40] text-[#B74B40] text-xs font-medium hover:bg-[#FDF2F1] whitespace-nowrap">
+              <Plus className="w-3.5 h-3.5" /> سانس جدید
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

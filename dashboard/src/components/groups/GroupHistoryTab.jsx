@@ -14,6 +14,8 @@ import ExportButton from '@/components/ExportButton';
 import { toPersianNum, formatCurrency } from '@/lib/stats';
 import { formatJalaliShort, todayGregorian, getJalaliParts, jalaliToGregorianStr, jalaliMonthNames } from '@/lib/jalali';
 import TablePager from '@/components/TablePager';
+import { groupLabel } from '@/lib/clubs';
+import ClubFilterOptions, { matchesClubFilter } from '@/components/groups/ClubFilterOptions';
 
 export default function GroupHistoryTab() {
   const navigate = useNavigate();
@@ -85,10 +87,11 @@ export default function GroupHistoryTab() {
   };
   const resetRange = () => { setRange({ start: monthStart, end: '' }); setDateError(''); };
 
+  const groupById = Object.fromEntries(groups.map(g => [g.id, g]));
   const filtered = purchases.filter(p => {
     if (range.start && p.purchase_date && p.purchase_date < range.start) return false;
     if (range.end && p.purchase_date && p.purchase_date > range.end) return false;
-    if (groupFilter && p.group_id !== groupFilter) return false;
+    if (groupFilter && !matchesClubFilter(groupFilter, groupById[p.group_id], groups)) return false;
     if (paidFilter === 'paid' && !p.is_paid) return false;
     if (paidFilter === 'unpaid' && p.is_paid) return false;
     if (!search) return true;
@@ -149,7 +152,7 @@ export default function GroupHistoryTab() {
           </button>
           <select value={groupFilter} onChange={e => { setGroupFilter(e.target.value); setPage(1); }} className="px-3 py-1.5 rounded-lg border border-input bg-background text-sm">
             <option value="">همه انجمن‌ها</option>
-            {groups.map(g => <option key={g.id} value={g.id}>{g.title}</option>)}
+            <ClubFilterOptions groups={groups} />
           </select>
           <div className="flex items-center gap-1">
             {[['', 'همه'], ['paid', 'پرداخت‌شده'], ['unpaid', 'پرداخت‌نشده']].map(([val, lbl]) => (
@@ -191,7 +194,7 @@ export default function GroupHistoryTab() {
                   <tr className="border-t border-border hover:bg-muted/30 cursor-pointer" onClick={() => editId !== p.id && navigate(`/accounting/group/${p.id}`, { state: { from: '/clubs' } })}>
                     <td className="p-3"><span className="font-medium">{p.person_name || '-'}</span></td>
                     <td className="p-3">
-                      <Link to={`/clubs/${p.group_id}`} onClick={e => e.stopPropagation()} className="font-medium hover:text-[#B74B40]">{p.group_title || '-'}</Link>
+                      <Link to={`/clubs/${p.group_id}`} onClick={e => e.stopPropagation()} className="font-medium hover:text-[#B74B40]">{groupLabel(groupById[p.group_id], groups) || p.group_title || '-'}</Link>
                       {p.plan_name && <span className="text-xs text-[#8CB9C0] block mt-0.5">{p.plan_name}</span>}
                     </td>
                     <td className="p-3 text-xs text-muted-foreground whitespace-nowrap text-center" dir="ltr">{p.person_phone || '-'}</td>

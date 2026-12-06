@@ -6,6 +6,7 @@ import { toPersianNum } from '@/lib/stats';
 import { dayLabels, dayOrder } from '@/lib/labels';
 import { toJalaliStr, todayGregorian, formatJalaliFull } from '@/lib/jalali';
 import { computeGroupSessions, getCurrentWeekRange } from '@/lib/groupSessions';
+import { groupLabel } from '@/lib/clubs';
 import { Skeleton, StatCardSkeleton } from '@/components/SkeletonPatterns';
 import EventForm from '@/components/EventForm';
 import EventManagementTab from '@/components/events/EventManagementTab';
@@ -66,7 +67,7 @@ export default function CalendarPage() {
       const sessions = computeGroupSessions(g);
       sessions.forEach(s => {
         if (s.date >= week.start && s.date <= week.end) {
-          entries.push({ date: s.date, day: s.day, start_time: s.start_time || '', end_time: s.end_time || '', space: g.space || '', title: g.title, type: 'group', id: g.id, link: `/clubs/${g.id}` });
+          entries.push({ date: s.date, day: s.day, start_time: s.start_time || '', end_time: s.end_time || '', space: g.space || '', title: groupLabel(g, groups), type: 'group', id: g.id, link: `/clubs/${g.id}` });
         }
       });
     });

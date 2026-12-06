@@ -9,6 +9,7 @@ import { findOrCreatePerson } from '@/lib/stats';
 import { paymentMethodLabels, howMetLabels } from '@/lib/labels';
 import { todayGregorian, formatJalaliShort } from '@/lib/jalali';
 import { registrationMonthKey, gregorianToMonthKey } from '@/lib/groupSessions';
+import { groupLabel } from '@/lib/clubs';
 import { getPlanBounds, isFreePlan, isAmountPaid, formatPlanRange } from '@/lib/planPricing';
 import { addDays, nextPeriodStart } from '@/lib/groupRenewals';
 
@@ -103,7 +104,7 @@ export default function RenewalDialog({ row, groups, plans, onClose, onDone }) {
             <div>
               <label className="text-xs text-muted-foreground block mb-1">انجمن *</label>
               <select value={form.group_id} onChange={e => setForm(prev => ({ ...prev, group_id: e.target.value, plan_id: '', price: '' }))} className={inputCls}>
-                {groups.filter(g => !g.is_ended).map(g => <option key={g.id} value={g.id}>{g.title}</option>)}
+                {groups.filter(g => !g.is_ended).map(g => <option key={g.id} value={g.id}>{groupLabel(g, groups)}</option>)}
               </select>
             </div>
             <div>

@@ -9,6 +9,7 @@ import { todayGregorian, formatJalaliShort, getJalaliParts } from '@/lib/jalali'
 import { computeGroupSessions, computeGroupTotalSessions } from '@/lib/groupSessions';
 import { TableSkeleton } from '@/components/SkeletonPatterns';
 import GroupForm from '@/components/GroupForm';
+import { groupByClub, groupLabel, sessionLabel, SHARED_FIELDS } from '@/lib/clubs';
 
 const jMonths = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
 
@@ -58,7 +59,8 @@ export default function GroupsPage({ embedded = false }) {
         capacity: Number(form.capacity) || null,
         schedule: (form.schedule || []).map(s => ({ day: s.day, start_time: s.start_time, end_time: s.end_time }))
       };
-      const created = await base44.entities.Group.create(payload);
+      const club = await base44.entities.Club.create(Object.fromEntries(SHARED_FIELDS.map(f => [f, payload[f]])));
+      const created = await base44.entities.Group.create({ ...payload, club_id: club.id });
       const validPlans = (plans || []).filter(p => p.name && p.price_min !== '' && p.price_min !== null && p.price_max !== '' && p.price_max !== null);
       if (validPlans.length > 0) {
         await base44.entities.GroupPlan.bulkCreate(
@@ -147,27 +149,31 @@ export default function GroupsPage({ embedded = false }) {
       </div>
 
       <div>
-        <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">انجمن‌های فعال ({toPersianNum(activeGroups.length)})</h3>
+        <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">انجمن‌های فعال ({toPersianNum(groupByClub(activeGroups).length)})</h3>
         {loading ? (
           <TableSkeleton rows={4} cols={4} />
         ) : activeGroups.length === 0 ? (
           <div className="bg-white rounded-xl border border-border p-8 text-center text-muted-foreground text-sm">{facilitatorFilter || spaceFilter ? 'نتیجه‌ای یافت نشد' : 'هنوز انجمن فعالی ثبت نشده است'}</div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {activeGroups.map(g => {
-              const gPurchases = purchases.filter(p => p.group_id === g.id);
+            {groupByClub(activeGroups).map(({ key, groups: club }) => {
+              const g = club[0];
+              const ids = new Set(club.map(x => x.id));
+              const gPurchases = purchases.filter(p => ids.has(p.group_id));
+              const capacity = club.reduce((s, x) => s + (Number(x.capacity) || 0), 0);
               const totalAmount = gPurchases.reduce((s, p) => s + (p.price || 0) * (p.quantity || 1) + (p.donation || 0), 0);
               const paidAmount = gPurchases.filter(p => p.is_paid).reduce((s, p) => s + (p.price || 0) * (p.quantity || 1) + (p.donation || 0), 0);
               const facNames = (g.facilitator_ids || []).map(fid => facilitators.find(f => f.id === fid)?.full_name).filter(Boolean).join('، ');
-              const totalSessions = computeGroupTotalSessions(g);
-              const dayText = (g.schedule || []).map(s => dayLabels[s.day]).join('، ');
+              const totalSessions = club.reduce((s, x) => s + computeGroupTotalSessions(x), 0);
+              const dayText = club.length > 1 ? '' : (g.schedule || []).map(s => dayLabels[s.day]).join('، ');
               return (
-                <Link key={g.id} to={`/clubs/${g.id}`} className="bg-white rounded-xl border border-border p-5 hover:shadow-md hover:border-[#B74B40]/30 transition-all flex flex-col">
+                <Link key={key} to={`/clubs/${g.id}`} className="bg-white rounded-xl border border-border p-5 hover:shadow-md hover:border-[#B74B40]/30 transition-all flex flex-col">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h3 className="font-bold text-gray-900 truncate">{g.title}</h3>
                       {g.tags && <p className="text-xs text-muted-foreground mt-1 truncate">{g.tags}</p>}
                     </div>
+                    {club.length > 1 && <span className="px-2.5 py-0.5 rounded-full bg-[#FDF2F1] text-[#B74B40] text-xs font-medium whitespace-nowrap">{toPersianNum(club.length)} سانس</span>}
                   </div>
                   <div className="flex flex-wrap gap-x-3 gap-y-1.5 mt-3 text-xs text-muted-foreground">
                     {dayText && <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> {dayText}</span>}
@@ -175,8 +181,21 @@ export default function GroupsPage({ embedded = false }) {
                     {totalSessions > 0 && <span className="flex items-center gap-1"><Clock className="w-3 h-3" /> {toPersianNum(totalSessions)} جلسه برگزار شده</span>}
                   </div>
                   {facNames && <p className="text-xs text-muted-foreground mt-2 truncate">{facNames}</p>}
+                  {club.length > 1 && (
+                    <div className="mt-3 space-y-1.5">
+                      {club.map(x => {
+                        const n = purchases.filter(p => p.group_id === x.id).length;
+                        return (
+                          <div key={x.id} onClick={e => { e.preventDefault(); navigate(`/clubs/${x.id}`); }} className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-muted/60 hover:bg-muted text-xs">
+                            <span className="flex items-center gap-1.5"><Calendar className="w-3 h-3" /> {sessionLabel(x)}</span>
+                            <span className="text-muted-foreground">{toPersianNum(n)}{x.capacity ? ` از ${toPersianNum(x.capacity)}` : ''}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                   <div className="flex items-center justify-between mt-4 pt-3 border-t border-border">
-                    <span className="text-sm font-medium">{toPersianNum(gPurchases.length)} ثبت‌نام{g.capacity ? ` از ${toPersianNum(g.capacity)}` : ''}</span>
+                    <span className="text-sm font-medium">{toPersianNum(gPurchases.length)} ثبت‌نام{capacity ? ` از ${toPersianNum(capacity)}` : ''}</span>
                     <span className="text-sm font-bold text-[#B74B40]">{formatCurrency(paidAmount)} از {formatCurrency(totalAmount)}</span>
                   </div>
                 </Link>
@@ -212,7 +231,7 @@ export default function GroupsPage({ embedded = false }) {
                   return (
                     <tr key={g.id} className="border-t border-border hover:bg-muted/30">
                       <td className="p-3">
-                        <Link to={`/clubs/${g.id}`} className="font-medium text-muted-foreground hover:text-[#B74B40]">{g.title}</Link>
+                        <Link to={`/clubs/${g.id}`} className="font-medium text-muted-foreground hover:text-[#B74B40]">{groupLabel(g, groups)}</Link>
                         {g.tags && <p className="text-xs text-muted-foreground mt-0.5">{g.tags}</p>}
                       </td>
                       <td className="p-3 text-muted-foreground text-xs">{facNames || '-'}</td>

@@ -6,6 +6,7 @@ import { toPersianNum } from '@/lib/stats';
 import { dayLabels } from '@/lib/labels';
 import { CardGridSkeleton } from '@/components/SkeletonPatterns';
 import { computeGroupTotalSessions } from '@/lib/groupSessions';
+import { groupByClub, sessionLabel } from '@/lib/clubs';
 
 export default function GroupAttendanceListPage({ embedded = false }) {
   const navigate = useNavigate();
@@ -86,6 +87,28 @@ export default function GroupAttendanceListPage({ embedded = false }) {
     );
   };
 
+  // A club with several سانس: one card, one attendance button per سانس.
+  const renderClub = ({ key, groups: club }) => club.length === 1 ? renderCard(club[0]) : (
+    <div key={key} className="bg-white rounded-xl border border-border p-5 text-right">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <Link to={`/clubs/${club[0].id}`} className="font-semibold text-sm hover:text-[#B74B40] transition-colors">{club[0].title}</Link>
+          {club[0].tags && <p className="text-xs text-muted-foreground mt-1">{club[0].tags}</p>}
+        </div>
+        <ClipboardCheck className="w-5 h-5 text-[#B74B40] flex-shrink-0" />
+      </div>
+      {club[0].space && <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="w-3.5 h-3.5" /> {club[0].space}</p>}
+      <div className="mt-3 space-y-2">
+        {club.map(g => (
+          <button key={g.id} onClick={() => navigate(`/clubs/attendance/${g.id}`)} className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg border border-border bg-muted/30 hover:bg-muted text-xs text-right">
+            <span>{sessionLabel(g)} · {toPersianNum(purchases.filter(p => p.group_id === g.id).length)} ثبت‌نام</span>
+            <span className="text-[#B74B40] font-medium whitespace-nowrap">حضور غیاب</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-7xl mx-auto">
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -113,7 +136,7 @@ export default function GroupAttendanceListPage({ embedded = false }) {
             <div>
               <h3 className="text-sm font-semibold text-muted-foreground mb-3">انجمن‌های فعال</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {active.map(renderCard)}
+                {groupByClub(active).map(renderClub)}
               </div>
             </div>
           )}
@@ -121,7 +144,7 @@ export default function GroupAttendanceListPage({ embedded = false }) {
             <div>
               <h3 className="text-sm font-semibold text-muted-foreground mb-3">انجمن‌های پایان‌یافته</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 opacity-75">
-                {ended.map(renderCard)}
+                {groupByClub(ended).map(renderClub)}
               </div>
             </div>
           )}

@@ -23,7 +23,10 @@ export default function GroupForm({
   submitting = false,
   submitLabel = 'ثبت انجمن',
   showDelete = false,
-  onDelete
+  onDelete,
+  // سانس only: day/time, capacity, space and start date; the rest comes from the club.
+  sessionOnly = false,
+  note = ''
 }) {
   const [form, setForm] = useState(initialForm);
   const [plans, setPlans] = useState(
@@ -74,7 +77,7 @@ export default function GroupForm({
     const missingTime = (form.schedule || []).some(s => !s.start_time || !s.end_time);
     if (missingTime) { setError('ساعت شروع و پایان برای همه روزهای انتخاب شده الزامی است'); return; }
     if (!form.start_date) { setError('تاریخ شروع الزامی است'); return; }
-    if (plans.length === 0) { setError('افزودن حداقل یک مدل ثبت‌نام الزامی است'); return; }
+    if (!sessionOnly && plans.length === 0) { setError('افزودن حداقل یک مدل ثبت‌نام الزامی است'); return; }
     setError('');
     onSubmit(payMode === 'fixed'
       ? { ...form, facilitator_percentage: 0 }
@@ -84,7 +87,9 @@ export default function GroupForm({
   return (
     <div className="bg-white rounded-xl border border-border p-5">
       <form onSubmit={handleSubmit} className="space-y-3">
+        {note && <p className="p-3 bg-[#FDF2F1] rounded-lg text-xs text-[#B74B40]">{note}</p>}
         <div className="flex flex-wrap items-end gap-3">
+          {!sessionOnly && <>
           <div>
             <label className="text-xs text-muted-foreground block mb-1">اسم انجمن</label>
             <input type="text" placeholder="اسم انجمن" value={form.title || ''} onChange={e => setForm({ ...form, title: e.target.value })} className="px-3 py-2 rounded-lg border border-input bg-background text-sm w-48" required />
@@ -106,6 +111,7 @@ export default function GroupForm({
             <label className="text-xs text-muted-foreground block mb-1">تگ انجمن (موضوعات)</label>
             <input type="text" placeholder="موضوعات" value={form.tags || ''} onChange={e => setForm({ ...form, tags: e.target.value })} className="px-3 py-2 rounded-lg border border-input bg-background text-sm w-32" />
           </div>
+          </>}
           <div>
             <label className="text-xs text-muted-foreground block mb-1">ظرفیت</label>
             <PersianNumberInput value={form.capacity} onChange={v => setForm({ ...form, capacity: v })} placeholder="ظرفیت" required={false} className="px-3 py-2 rounded-lg border border-input bg-background text-sm w-24 text-right" />
@@ -157,6 +163,7 @@ export default function GroupForm({
           </div>
         </div>
 
+        {!sessionOnly && <>
         <textarea placeholder="توضیحات انجمن" value={form.description || ''} onChange={e => setForm({ ...form, description: e.target.value })} rows={2} className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm" />
         <div>
           <label className="text-xs text-muted-foreground block mb-2">تسهیلگران:</label>
@@ -212,6 +219,7 @@ export default function GroupForm({
             </div>
           )}
         </div>
+        </>}
 
         {error && (
           <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-600">{error}</div>

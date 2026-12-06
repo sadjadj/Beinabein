@@ -11,6 +11,7 @@ import PriceInput from '@/components/PriceInput';
 import JalaliDateInput from '@/components/JalaliDateInput';
 import { TableSkeleton } from '@/components/SkeletonPatterns';
 import PlanOverflowDialog from '@/components/PlanOverflowDialog';
+import { groupByClub, groupLabel, sessionLabel } from '@/lib/clubs';
 import { getPlanBounds, isFreePlan, isAmountPaid, formatPlanRange } from '@/lib/planPricing';
 
 const paymentMethodDisplay = (method) => (method === 'free' ? '—' : (paymentMethodLabels[method] || method || '-'));
@@ -32,6 +33,7 @@ export default function GroupRegistrationsPage({ embedded = false }) {
     purchase_date: todayGregorian(), payment_method: 'cash', how_met: '', donation: '', plan_id: ''
   });
   const [overflow, setOverflow] = useState(null);
+  const [clubSel, setClubSel] = useState('');
 
   useEffect(() => {
     const fetchData = async () => {
@@ -55,6 +57,14 @@ export default function GroupRegistrationsPage({ embedded = false }) {
   const groupById = {};
   groups.forEach(g => { groupById[g.id] = g; });
   const groupPlans = plans.filter(p => p.group_id === regForm.group_id);
+  const activeClubs = groupByClub(groups.filter(g => !g.is_ended));
+  const clubSessions = activeClubs.find(c => c.key === clubSel)?.groups || [];
+  const pickGroup = (groupId) => { setRegForm(prev => ({ ...prev, group_id: groupId, plan_id: '', price: '' })); setFormError(''); };
+  const pickClub = (key) => {
+    setClubSel(key);
+    const sessions = activeClubs.find(c => c.key === key)?.groups || [];
+    pickGroup(sessions.length === 1 ? sessions[0].id : '');
+  };
   const selectedPlan = plans.find(p => p.id === regForm.plan_id);
   const computedPaid = selectedPlan ? isAmountPaid(regForm.price, selectedPlan) : false;
 
@@ -66,7 +76,7 @@ export default function GroupRegistrationsPage({ embedded = false }) {
     if (paidFilter === 'paid' && !p.is_paid) return false;
     if (paidFilter === 'unpaid' && p.is_paid) return false;
     if (!searchGroup) return true;
-    return (p.group_title || groupById[p.group_id]?.title || '').toLowerCase().includes(searchGroup.toLowerCase());
+    return (groupLabel(groupById[p.group_id], groups) || p.group_title || '').toLowerCase().includes(searchGroup.toLowerCase());
   });
 
   const handlePlanChange = (planId) => {
@@ -78,13 +88,14 @@ export default function GroupRegistrationsPage({ embedded = false }) {
   };
 
   const resetForm = () => {
+    setClubSel('');
     setRegForm({ group_id: '', person_name: '', person_phone: '', price: '', quantity: 1, purchase_date: todayGregorian(), payment_method: 'cash', how_met: '', donation: '', plan_id: '' });
     setFormError('');
     setDupWarning('');
   };
 
   const addRegistration = async () => {
-    if (!regForm.group_id) { setFormError('انتخاب انجمن الزامی است'); return; }
+    if (!regForm.group_id) { setFormError(clubSel ? 'انتخاب سانس الزامی است' : 'انتخاب انجمن الزامی است'); return; }
     if (!regForm.plan_id) { setFormError('انتخاب مدل ثبت‌نام الزامی است'); return; }
     if (!regForm.person_name) { setFormError('نام مشتری الزامی است'); return; }
     if (!regForm.person_phone) { setFormError('شماره تلفن الزامی است'); return; }
@@ -160,11 +171,28 @@ export default function GroupRegistrationsPage({ embedded = false }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           <div>
             <label className="text-xs text-muted-foreground block mb-1">انجمن *</label>
-            <select value={regForm.group_id} onChange={e => { setRegForm(prev => ({ ...prev, group_id: e.target.value, plan_id: '', price: '' })); setFormError(''); }} className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm" required>
+            <select value={clubSel} onChange={e => pickClub(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm" required>
               <option value="">انتخاب انجمن...</option>
-              {groups.filter(g => !g.is_ended).map(g => <option key={g.id} value={g.id}>{g.title}</option>)}
+              {activeClubs.map(c => <option key={c.key} value={c.key}>{c.title}</option>)}
             </select>
           </div>
+          {clubSessions.length > 1 && (
+            <div className="sm:col-span-2 lg:col-span-3 p-3 rounded-lg bg-[#FDF2F1]">
+              <span className="text-xs font-medium text-[#B74B40] block mb-2">سانس *</span>
+              <div className="flex flex-wrap gap-2">
+                {clubSessions.map(g => {
+                  const n = purchases.filter(p => p.group_id === g.id && registrationMonthKey(g, p.month) === registrationMonthKey(g)).length;
+                  const free = g.capacity ? g.capacity - n : null;
+                  const on = regForm.group_id === g.id;
+                  return (
+                    <button type="button" key={g.id} onClick={() => pickGroup(g.id)} aria-pressed={on} className={`flex-1 min-w-[180px] px-3 py-2 rounded-lg bg-white text-sm ${on ? 'border-2 border-[#B74B40] text-[#B74B40] font-medium' : 'border border-input text-foreground'}`}>
+                      {sessionLabel(g)}{free !== null && <span className="text-xs text-muted-foreground mr-1">· {free > 0 ? `${toPersianNum(free)} جای خالی` : 'پر'}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div>
             <label className="text-xs text-muted-foreground block mb-1">مدل ثبت‌نام *</label>
             <select value={regForm.plan_id} onChange={e => handlePlanChange(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-input bg-background text-sm" required>
@@ -262,7 +290,7 @@ export default function GroupRegistrationsPage({ embedded = false }) {
                 return (
                   <tr key={p.id} className="border-t border-border hover:bg-muted/30 cursor-pointer" onClick={() => navigate(`/accounting/group/${p.id}`, { state: { from: '/clubs' } })}>
                     <td className="p-3 font-medium">{p.person_name || '-'}</td>
-                    <td className="p-3">{p.group_title || groupById[p.group_id]?.title || '-'}</td>
+                    <td className="p-3">{groupLabel(groupById[p.group_id], groups) || p.group_title || '-'}</td>
                     <td className="p-3 text-xs">{p.plan_name || '-'}</td>
                     <td className="p-3 text-xs text-muted-foreground text-center whitespace-nowrap" dir="ltr">{p.person_phone}</td>
                     <td className="p-3 text-xs text-center whitespace-nowrap">{formatCurrency(total)}</td>

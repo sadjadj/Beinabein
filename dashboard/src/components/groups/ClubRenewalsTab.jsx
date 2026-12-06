@@ -4,6 +4,8 @@ import { TableSkeleton } from '@/components/SkeletonPatterns';
 import { toPersianNum } from '@/lib/stats';
 import { todayGregorian, formatJalaliShort } from '@/lib/jalali';
 import { openRenewals, closedRenewals, daysBetween, RENEWAL_STATUS_LABELS } from '@/lib/groupRenewals';
+import { groupLabel } from '@/lib/clubs';
+import ClubFilterOptions, { matchesClubFilter } from '@/components/groups/ClubFilterOptions';
 import RenewalDialog from '@/components/groups/RenewalDialog';
 
 function DaysBadge({ today, date }) {
@@ -36,7 +38,7 @@ export default function ClubRenewalsTab() {
   const today = todayGregorian();
   const rows = useMemo(
     () => (view === 'open' ? openRenewals(groups, purchases, today) : closedRenewals(groups, purchases))
-      .filter(r => !groupFilter || r.purchase.group_id === groupFilter),
+      .filter(r => matchesClubFilter(groupFilter, r.group, groups)),
     [view, groups, purchases, today, groupFilter]
   );
 
@@ -73,7 +75,7 @@ export default function ClubRenewalsTab() {
         <div className="flex items-center gap-2 flex-wrap">
           <select value={groupFilter} onChange={e => setGroupFilter(e.target.value)} className="px-3 py-1.5 rounded-lg border border-input bg-background text-sm" aria-label="انجمن">
             <option value="">همه انجمن‌ها</option>
-            {groups.filter(g => !g.is_ended).map(g => <option key={g.id} value={g.id}>{g.title}</option>)}
+            <ClubFilterOptions groups={groups.filter(g => !g.is_ended)} />
           </select>
           <div className="flex items-center gap-1">
             {[['open', 'باز'], ['closed', 'بسته‌شده']].map(([val, lbl]) => (
@@ -100,7 +102,7 @@ export default function ClubRenewalsTab() {
             ) : rows.map(r => (
               <tr key={r.purchase.id} className="border-t border-border">
                 <td className="p-3 font-medium">{r.purchase.person_name || '-'}</td>
-                <td className="p-3">{r.group.title}</td>
+                <td className="p-3">{groupLabel(r.group, groups)}</td>
                 <td className="p-3 text-xs text-muted-foreground text-center whitespace-nowrap" dir="ltr">{r.purchase.person_phone}</td>
                 <td className="p-3 text-xs text-center whitespace-nowrap">
                   {formatJalaliShort(r.renewalDate)}
