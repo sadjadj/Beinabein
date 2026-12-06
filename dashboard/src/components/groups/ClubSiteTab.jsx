@@ -5,7 +5,7 @@ import { siblingsOf, SHARED_FIELDS } from '@/lib/clubs';
 import { dayLabels } from '@/lib/labels';
 import { toPersianNum } from '@/lib/stats';
 
-// The six brand colours (Beinabein frames, frame-6.svg); the poster sits on one.
+// The six brand colours (Beinabein frames, frame-6.svg): the site fills the poster's place with one until the image loads.
 const COLORS = [['#117446', 'سبز'], ['#1d6769', 'سبزآبی'], ['#fdd040', 'زرد'], ['#eb8a97', 'صورتی'], ['#cd3a28', 'قرمز'], ['#221e1f', 'مشکی']];
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const inputCls = 'w-full px-3 py-2 rounded-lg border border-input bg-background text-sm';
@@ -128,12 +128,12 @@ export default function ClubSiteTab({ group, groups, facilitators, onSaved }) {
             <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e => upload(e.target.files[0])} />
           </label>
           <div>
-            <span className={labelCls}>رنگ پس‌زمینه پوستر</span>
-            <div className="flex flex-wrap gap-2">
-              {COLORS.map(([c, name]) => (
-                <button type="button" key={c} aria-label={name} aria-pressed={form.color === c} onClick={() => set('color', c)}
-                  className={`w-7 h-7 rounded-md ${form.color === c ? 'ring-2 ring-offset-2 ring-foreground' : ''}`} style={{ backgroundColor: c }} />
-              ))}
+            <label htmlFor="site-color" className={labelCls}>رنگ جای پوستر (تا وقتی عکس بارگذاری شود)</label>
+            <div className="flex items-center gap-2">
+              <span className="w-8 h-8 shrink-0 rounded-md border border-border" style={{ backgroundColor: form.color }} />
+              <select id="site-color" value={form.color} onChange={e => set('color', e.target.value)} className={inputCls}>
+                {COLORS.map(([c, name]) => <option key={c} value={c}>{name}</option>)}
+              </select>
             </div>
           </div>
         </div>
