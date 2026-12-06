@@ -4,6 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { siblingsOf, SHARED_FIELDS } from '@/lib/clubs';
 import { dayLabels } from '@/lib/labels';
 import { toPersianNum } from '@/lib/stats';
+import { toPersianDigits } from '@/lib/jalali';
 
 // The six brand colours (Beinabein frames, frame-6.svg): the site fills the poster's place with one until the image loads.
 const COLORS = [['#117446', 'سبز'], ['#1d6769', 'سبزآبی'], ['#fdd040', 'زرد'], ['#eb8a97', 'صورتی'], ['#cd3a28', 'قرمز'], ['#221e1f', 'مشکی']];
@@ -140,9 +141,9 @@ export default function ClubSiteTab({ group, groups, facilitators, onSaved }) {
       </div>
 
       <div className="bg-[#EFF6FF] rounded-xl p-4 text-sm">
-        <p className="font-medium text-[#1D4ED8] mb-2">خودکار، از سانس‌ها و تسهیلگران</p>
+        <p className="font-medium text-[#1D4ED8] mb-2">این‌ها هم روی سایت می‌آیند (از سانس‌ها و پروفایل راهبر؛ آنجا عوضشان کنید)</p>
         <div className="space-y-1 text-muted-foreground">
-          {sessions.map(s => <p key={s.id}>{(s.schedule || []).map(x => `${dayLabels[x.day]}‌ها ${toPersianNum(x.start_time || '')}`).join('، ')}{s.capacity ? ` · ظرفیت ${toPersianNum(s.capacity)}` : ''}</p>)}
+          {sessions.map(s => <p key={s.id}>{(s.schedule || []).map(x => `${dayLabels[x.day]}‌ها ${toPersianDigits(x.start_time || '')}${x.end_time ? ` تا ${toPersianDigits(x.end_time)}` : ''}`).join('، ')}{s.capacity ? ` · ظرفیت ${toPersianNum(s.capacity)}` : ''}</p>)}
           {!sessions.length && <p>سانس فعالی نیست؛ تا یکی نباشد روی سایت نمی‌آید.</p>}
           <p>راهبر: {facs.map(f => f.full_name).join(' و ') || '—'}{facs.some(f => !f.bio) && ' (بیوی راهبر در پروفایل تسهیلگر خالی است)'}</p>
         </div>
