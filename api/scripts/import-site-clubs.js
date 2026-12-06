@@ -33,7 +33,8 @@ const closest = (hex) => {
     return d < best.d ? { b, d } : best;
   }, { b: BRAND[5], d: Infinity }).b;
 };
-const norm = (t) => (t || '').replace(/^انجمن\s*/, '').replace(/[‌\s]+/g, ' ').replace(/ي/g, 'ی').replace(/ك/g, 'ک').trim();
+// Ignores «انجمن», vowel marks, kashida, half-spaces and Arabic ی/ک, so «تِک‌اندوزی» = «تک اندوزی».
+const norm = (t) => (t || '').replace(/^انجمن\s*/, '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[‌\s]+/g, ' ').replace(/ي/g, 'ی').replace(/ك/g, 'ک').trim();
 const TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
 async function main() {

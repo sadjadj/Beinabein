@@ -16,8 +16,8 @@ const crypto = require('crypto');
 const { pool, initDb } = require('../src/db');
 
 const SHARED = ['description', 'tags', 'facilitator_ids', 'facilitator_percentage', 'facilitator_fixed_amount'];
-// "انجمن پادشهر سانس اول", "پادشهر - سانس ۲", "پادشهر (سانس دوم)"
-const SANS = /\s*[-–—(]?\s*سانس\s*(اول|دوم|سوم|چهارم|پنجم|[0-9۰-۹]+)\s*\)?\s*$/;
+// "انجمن پادشهر سانس اول", "پادشهر - سانس ۲", "پادشهر (سانس دوم)", "پادشهر(۲)"
+const SANS = /\s*(?:[-–—(]?\s*سانس\s*(?:اول|دوم|سوم|چهارم|پنجم|[0-9۰-۹]+)\s*\)?|\(\s*[0-9۰-۹]+\s*\))\s*$/;
 
 const baseName = (title) => (title || '').replace(SANS, '').trim();
 
@@ -35,10 +35,12 @@ async function main() {
     .filter((g) => !g.club_id)
     .sort((a, b) => (a.start_date || '').localeCompare(b.start_date || ''));
 
-  // Groups named "… سانس X" with the same base name become one club; everything else is its own club.
+  // Groups named "… سانس X" with the same base name become one club, and so does a group
+  // named just the base name ("ملال و مموآر" + "ملال و مموآر(۲)"); everything else is its own club.
+  const bases = new Set(groups.filter((g) => SANS.test(g.title || '') && !skip.has(g.id)).map((g) => baseName(g.title)));
   const clubs = new Map();
   for (const g of groups) {
-    const merge = SANS.test(g.title || '') && !skip.has(g.id);
+    const merge = !skip.has(g.id) && (SANS.test(g.title || '') || bases.has((g.title || '').trim()));
     const key = merge ? `name:${baseName(g.title)}` : `id:${g.id}`;
     if (!clubs.has(key)) clubs.set(key, []);
     clubs.get(key).push(g);
