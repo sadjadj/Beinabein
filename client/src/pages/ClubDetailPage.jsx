@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { api } from '@/api/client';
 import { Link, useParams } from 'react-router-dom';
-import { allClubs, ClubsHeader, Poster, TAG } from '@/pages/ClubsPage';
+import { ClubsHeader, Poster, TAG } from '@/pages/ClubsPage';
+import { useClubs } from '@/api/useClubs';
 
 // One club's page, from the Figma "Clubs Detail Handoff" frame (402px wide).
-// "field" sections read the club's own text from clubs.json; the rest are shared.
+// "field" sections read the club's own text (edited in the dashboard); the rest are shared.
 const sections = [
   { title: 'جزییات' }, // body is the club's own details, see DetailRows
   { title: 'درباره این انجمن', field: 'about' },
@@ -43,7 +44,8 @@ function Section({ title, body }) {
 function DetailRows({ club }) {
   const rows = [
     ['زمان', club.schedule],
-    ['ظرفیت', club.capacity && `${club.capacity.toLocaleString('fa-IR')} نفر`],
+    // One سانس: its capacity. Several: each has its own, shown in the picker.
+    ['ظرفیت', club.sessions.length === 1 && club.sessions[0].capacity && `${club.sessions[0].capacity.toLocaleString('fa-IR')} نفر`],
     // Hidden while every club is in person; bring back when one goes online.
     // ['نحوه برگزاری', club.venue],
   ].filter(([, value]) => value);
@@ -63,14 +65,14 @@ function DetailRows({ club }) {
 // /join/:id. Swap back to <Link to={`/join/${club.id}`}> then.
 // Opens the join flow once the API says it can take registrations (SMS and
 // Zarinpal configured, or fake mode locally); until then a dialog pointing to Instagram.
-function JoinButton({ id }) {
+function JoinButton({ id, session, label }) {
   const [open, setOpen] = useState(false);
   const [dialog, setDialog] = useState(false);
   useEffect(() => { api.joinConfig().then((c) => setOpen(c.open)).catch(() => {}); }, []);
-  if (open) return <Link to={`/join/${id}`} className="bg-[#221E1F] px-6 py-2 text-base font-bold text-white">عضویت در این انجمن</Link>;
+  if (open) return <Link to={`/join/${id}?s=${session}`} className="bg-[#221E1F] px-6 py-2 text-base font-bold text-white">{label}</Link>;
   return (
     <>
-      <button onClick={() => setDialog(true)} className="bg-[#221E1F] px-6 py-2 text-base font-bold text-white">عضویت در این انجمن</button>
+      <button onClick={() => setDialog(true)} className="bg-[#221E1F] px-6 py-2 text-base font-bold text-white">{label}</button>
       {/* Portal: the bottom bar is animated (transformed), which would trap a fixed child inside it. */}
       {dialog && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-6" onClick={() => setDialog(false)}>
@@ -88,7 +90,12 @@ function JoinButton({ id }) {
 
 export default function ClubDetailPage() {
   const { id } = useParams();
-  const club = allClubs.find((c) => c.id === id);
+  const clubs = useClubs();
+  const club = clubs?.find((c) => c.id === id);
+  const [picked, setPicked] = useState('');
+  // The سانس to join: the one picked, else the first that isn't full.
+  const session = club && (club.sessions.find((x) => x.id === picked) || club.sessions.find((x) => !x.full));
+  const many = club?.sessions.length > 1;
 
   return (
     <div className="min-h-full bg-white">
@@ -99,7 +106,7 @@ export default function ClubDetailPage() {
           <span className="text-base">بازگشت</span>
         </Link>
 
-        {!club ? (
+        {!clubs ? null : !club ? (
           <p className="mt-10 text-base text-[#7A7879]">این انجمن پیدا نشد.</p>
         ) : (
           <>
@@ -112,9 +119,22 @@ export default function ClubDetailPage() {
                   <h1 className="font-display text-[40px] text-[#221E1F]">{club.title}</h1>
                   {club.facilitator_name && <p className="text-xl text-[#7D7D7D]">با {club.facilitator_name}</p>}
                 </div>
-                <p className="text-xl text-[#221E1F]">{club.schedule}</p>
+                {!many && <p className="text-xl text-[#221E1F]">{club.schedule}</p>}
               </div>
             </div>
+
+            {many && (
+              <fieldset className="mt-6 flex flex-col gap-[10px]">
+                <legend className="mb-[10px] text-base font-bold text-[#221E1F]">زمانی که می‌آیید</legend>
+                {club.sessions.map((x) => (
+                  <label key={x.id} className={`flex items-center gap-[10px] px-[14px] py-3 text-base ${x.full ? 'border border-[#C3C3C3] bg-[#F7F7F7] text-[#8B8B8B]' : session?.id === x.id ? 'border-[1.5px] border-[#221E1F] text-[#221E1F]' : 'border border-[#C3C3C3] text-[#221E1F]'}`}>
+                    <input type="radio" name="session" value={x.id} disabled={x.full} checked={session?.id === x.id} onChange={() => setPicked(x.id)} className="h-[18px] w-[18px] accent-[#221E1F]" />
+                    <span className="flex-1">{x.schedule}</span>
+                    {x.full && <span className="shrink-0 rounded-[50px] bg-[#F7E0DD] px-[10px] py-[3px] text-xs text-[#9C2F26]">تکمیل ظرفیت</span>}
+                  </label>
+                ))}
+              </fieldset>
+            )}
 
             <div className="mt-8 flex flex-col gap-[10px]">
               {sections.filter((s) => !s.field || club[s.field]?.length).map((s) =><Section key={s.title} title={s.title} body={s.field ? club[s.field] : s.body ?? <DetailRows club={club} />} />)}
@@ -129,7 +149,9 @@ export default function ClubDetailPage() {
             <p className="text-sm text-[#828282]">ماهانه</p>
             <p className="text-base text-[#221E1F]">{club.price ? `${club.price.toLocaleString('fa-IR')} تومان` : ''}</p>
           </div>
-          {club.is_full ? <button disabled className="bg-[#EDEDED] px-6 py-2 text-base text-[#8B8B8B]">تکمیل ظرفیت</button> : <JoinButton id={club.id} />}
+          {club.is_full || !session
+            ? <button disabled className="bg-[#EDEDED] px-6 py-2 text-base text-[#8B8B8B]">تکمیل ظرفیت</button>
+            : <JoinButton id={club.id} session={session.id} label={many ? `عضویت در سانس ${session.schedule.split(' ')[0].replace(/‌ها$/, '')}` : 'عضویت در این انجمن'} />}
         </div>
       )}
     </div>

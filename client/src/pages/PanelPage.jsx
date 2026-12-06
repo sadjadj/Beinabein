@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { allClubs, ClubsHeader, TAG } from '@/pages/ClubsPage';
+import { ClubsHeader, TAG } from '@/pages/ClubsPage';
 
 // Member panel, from the Figma "Panel-Option1" wireframes. Static sample data
 // until login and packages exist; add ?empty to the URL to see the empty states.
@@ -8,7 +8,8 @@ import { allClubs, ClubsHeader, TAG } from '@/pages/ClubsPage';
 // phone login and 4-session packages are built.
 const SESSIONS = 4; // every membership package is 4 sessions
 const member = { name: 'مژده تستی‌زاده', phone: '۰۹۱۲۱۲۱۲۱۱' };
-const club = (id) => allClubs.find((c) => c.id === id) || {};
+// ponytail: the sample ids match no real club (they never did), so cards show no club details until the panel uses real data.
+const club = () => ({});
 const memberships = [
   { clubId: 'dsdxqymgkps8qxl42274', remaining: 1, ends: '۱۸ آبان', next: 'پنجشنبه، ۱۵ آبان، ۱۲:۳۰' },
   { clubId: '3tvnv8mq5zvvv3gc4gta', remaining: 2, ends: '۲۶ آبان', next: 'پنجشنبه، ۱۵ آبان، ۱۰:۰۰' },

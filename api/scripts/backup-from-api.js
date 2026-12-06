@@ -73,6 +73,26 @@ async function main() {
     console.error(`files: FAILED — ${err.message}`);
   }
 
+  // Club posters (public images, files table) referenced by Club rows.
+  try {
+    const clubsFile = path.join(outDir, 'Club.json');
+    const ids = (fs.existsSync(clubsFile) ? JSON.parse(fs.readFileSync(clubsFile)) : []).map((c) => c.poster_file_id).filter(Boolean);
+    const index = {};
+    if (ids.length) fs.mkdirSync(path.join(outDir, 'posters'));
+    for (const id of ids) {
+      const res = await fetch(`${API_BASE_URL}/api/images/${id}`);
+      if (res.status === 404) { console.error(`poster ${id}: missing on the server, skipped`); continue; }
+      if (!res.ok) throw new Error(`poster ${id}: ${res.status}`);
+      fs.writeFileSync(path.join(outDir, 'posters', id), Buffer.from(await res.arrayBuffer()));
+      index[id] = res.headers.get('content-type');
+    }
+    if (ids.length) fs.writeFileSync(path.join(outDir, 'posters', 'index.json'), JSON.stringify(index, null, 2));
+    console.log(`posters: ${Object.keys(index).length} images`);
+  } catch (err) {
+    failed++;
+    console.error(`posters: FAILED — ${err.message}`);
+  }
+
   console.log(`\nBackup written to ${outDir}${failed ? ` (${failed} entities FAILED)` : ''}`);
   if (failed) process.exit(1); // keep old backups if this one is incomplete
 

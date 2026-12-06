@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '@/api/client';
-import { allClubs, ClubsHeader, TAG } from '@/pages/ClubsPage';
+import { ClubsHeader, TAG } from '@/pages/ClubsPage';
+import { useClubs } from '@/api/useClubs';
 
 // Payment result pages, where Zarinpal sends people back after paying:
 // /result/success and /result/failed.
 // api/src/join.js redirects here with ?p=<payment id>; without one (design
-// preview) the sample below shows.
-const sample = { club: allClubs.find((c) => c.id === 'dsdxqymgkps8qxl42274'), code: '۲۰۱۳۹۲۰۴۴۶', amount: 4500000, name: 'علیرضا خمسه', phone: '09121212121' };
+// preview) the sample below shows, with the first club.
+const sample = { code: '۲۰۱۳۹۲۰۴۴۶', amount: 4500000, name: 'علیرضا خمسه', phone: '09121212121' };
 
 function Rows({ rows }) {
   return (
@@ -24,7 +25,6 @@ function Rows({ rows }) {
 
 const fa = (n) => n.toLocaleString('fa-IR');
 const primary = 'block h-12 w-full bg-black text-center text-base leading-[48px] text-white';
-const when = (club) => `${club.first_session}، ${club.schedule.split('|')[1]?.trim() || ''}`;
 const codeSpan = (code) => <span key="c" dir="ltr" className="select-all">{code}</span>;
 const secondary = 'block h-12 w-full border border-black text-center text-base leading-[48px]';
 const workshopRows = (club) => [['انجمن', club.title], ['راهبر', club.facilitator_name]].filter(([, v]) => v);
@@ -39,19 +39,19 @@ function Header({ tone, mark, title, children }) {
   );
 }
 
-function Success({ club, code, amount }) {
+function Success({ club, session, code, amount }) {
   return (
     <>
       <Header tone={TAG.green} mark="✓" title="پرداخت موفق بود">
         <p className="mt-2 text-base">جای شما رزرو شد. منتظر دیدن‌تان هستیم!</p>
       </Header>
-      <Rows rows={[...workshopRows(club), ['اولین جلسه', when(club)], ['نحوه برگزاری', club.venue], ['مبلغ پرداخت‌شده', `${fa(amount)} تومان`], ['کد پیگیری', codeSpan(code)]]} />
+      <Rows rows={[...workshopRows(club), ['زمان', session?.schedule || club.schedule], ['مبلغ پرداخت‌شده', `${fa(amount)} تومان`], ['کد پیگیری', codeSpan(code)]]} />
       <div className="mt-10"><Link to="/panel" className={primary}>رفتن به انجمن‌های من</Link></div>
     </>
   );
 }
 
-function Failed({ club, code, amount, name, phone }) {
+function Failed({ club, session, code, amount, name, phone }) {
   return (
     <>
       <Header tone={TAG.red} mark="!" title="پرداخت انجام نشد">
@@ -61,7 +61,7 @@ function Failed({ club, code, amount, name, phone }) {
       <Rows rows={[...workshopRows(club), ['مبلغ', `${fa(amount)} تومان`], ['کد پیگیری', codeSpan(code)]]} />
       <div className="mt-10 flex flex-col gap-3">
         {/* Already logged in, so straight back to the review step. */}
-        <Link to={`/join/${club.id}`} state={{ name, phone }} className={primary}>پرداخت دوباره</Link>
+        <Link to={`/join/${club.id}${session ? `?s=${session.id}` : ''}`} state={{ name, phone }} className={primary}>پرداخت دوباره</Link>
         {/* ponytail: support channel not decided yet */}
         <button className={secondary}>تماس با پشتیبانی</button>
       </div>
@@ -73,13 +73,16 @@ export default function ResultPage() {
   const { kind } = useParams();
   const Body = kind === 'failed' ? Failed : Success;
   const p = useSearchParams()[0].get('p');
-  const [data, setData] = useState(p ? null : sample);
+  const clubs = useClubs();
+  const [pay, setPay] = useState(p ? null : sample);
   useEffect(() => {
     if (!p) return;
     api.getPayment(p)
-      .then((r) => setData({ club: allClubs.find((c) => c.id === r.club_id), code: r.ref_id || '—', amount: r.amount, name: r.name, phone: r.phone }))
-      .catch(() => setData(sample));
+      .then((r) => setPay({ club_id: r.club_id, group_id: r.group_id, code: r.ref_id || '—', amount: r.amount, name: r.name, phone: r.phone }))
+      .catch(() => setPay(sample));
   }, [p]);
+  const club = pay && clubs && (clubs.find((c) => c.id === pay.club_id) || (pay === sample ? clubs[0] : null));
+  const data = club && { ...pay, club, session: club.sessions.find((x) => x.id === pay.group_id) };
   return (
     <div className="min-h-full bg-white text-black">
       <ClubsHeader />

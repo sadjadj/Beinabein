@@ -7,7 +7,17 @@
     "tags": { "type": "string", "title": "تگ انجمن" },
     "facilitator_ids": { "type": "array", "items": { "type": "string" }, "default": [], "title": "تسهیلگران" },
     "facilitator_percentage": { "type": "number", "title": "درصد تسهیلگر" },
-    "facilitator_fixed_amount": { "type": "number", "title": "مبلغ ثابت تسهیلگر" }
+    "facilitator_fixed_amount": { "type": "number", "title": "مبلغ ثابت تسهیلگر" },
+    "show_on_site": { "type": "boolean", "default": false, "title": "نمایش در سایت" },
+    "registration_closed": { "type": "boolean", "default": false, "title": "بستن ثبت‌نام" },
+    "slug": { "type": "string", "title": "نشانی صفحه" },
+    "order": { "type": "number", "title": "ترتیب" },
+    "site_plan_name": { "type": "string", "title": "مدل ثبت‌نام سایت" },
+    "tagline": { "type": "string", "title": "یک خط معرفی" },
+    "about": { "type": "string", "title": "درباره انجمن" },
+    "conditions": { "type": "array", "items": { "type": "string" }, "default": [], "title": "شرایط عضویت" },
+    "poster_file_id": { "type": "string", "title": "پوستر" },
+    "color": { "type": "string", "title": "رنگ" }
   },
   "required": ["title"]
 }

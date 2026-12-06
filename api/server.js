@@ -23,6 +23,10 @@
 //  POST   /api/files/resume                 PUBLIC, rate-limited — raw PDF body (≤5MB), X-Filename header → { id, filename }
 //  GET    /api/files/:id                    admin only — download an uploaded file (logged to admin_logs)
 //  /api/join/*                             PUBLIC workshop join flow: SMS code, Zarinpal, GroupPurchase (src/join.js)
+//  GET    /api/clubs                        PUBLIC — the site's clubs, built from Club/Group/GroupPlan (src/clubs.js)
+//  GET    /api/images/:id                   PUBLIC — a poster image (image/* files only)
+//  POST   /api/images                       admin only — raw JPG/PNG/WebP body (≤3MB) → { id, url }
+//  PUT    /api/images/:id                   admin only — restore a poster under its id
 //  PUT    /api/files/:id                    admin only — restore a file under its id (raw PDF body, X-Filename)
 //
 //  Everything else serves the two static frontend builds the Dockerfile bakes
@@ -159,6 +163,7 @@ app.put('/api/files/:id', requireAdmin, pdfBody, async (req, res, next) => {
 
 app.use('/api/entities', entitiesRouter);
 app.use('/api/join', require('./src/join'));
+app.use('/api', require('./src/clubs').router);
 
 // Anything else under /api is a bad route — 404 as JSON, not the client's
 // index.html (would otherwise fall through to the catch-alls below).

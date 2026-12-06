@@ -120,6 +120,18 @@ export const base44 = {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     },
+    // Club poster (JPG/PNG/WebP ≤3MB) → { id, url }; the url is public.
+    async uploadImage(file) {
+      const credential = getStoredCredential();
+      const res = await fetch(`${API_BASE}/images`, {
+        method: 'POST',
+        headers: { 'Content-Type': file.type, ...(credential ? { Authorization: `Basic ${credential}` } : {}) },
+        body: file,
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(payload?.error || 'بارگذاری عکس ناموفق بود');
+      return payload;
+    },
   },
   stats: {
     // [{ workshop_id, purchase_count, total_amount, paid_amount }]

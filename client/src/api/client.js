@@ -21,6 +21,7 @@ export const api = {
   createPerson: (data) => request('POST', '/entities/Person', data),
   createWorkshopPurchase: (data) => request('POST', '/entities/WorkshopPurchase', data),
   createApplication: (data) => request('POST', '/entities/Application', data),
+  listClubs: () => request('GET', '/clubs'),
   getCall: (id) => request('GET', `/entities/Call/${id}`),
   // Workshop join flow (api/src/join.js).
   joinConfig: () => request('GET', '/join/config'),

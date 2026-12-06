@@ -2,12 +2,7 @@
 // import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-// Static until clubs come from the API: copied in from the "Beinabein Club
-// Data" artifact (https://claude.ai/artifact/GpjygkTajec89vPtHjMEZo).
-import data from '@/data/clubs.json';
-
-export const allClubs = [...data].sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity));
-const featured = allClubs.filter((c) => c.featured);
+import { useClubs } from '@/api/useClubs';
 
 // Hamburger menu hidden for now; uncomment to bring it back (and the useState import).
 // // The hamburger and its drop-down card, same look as the panel's menu.
@@ -71,46 +66,10 @@ export const TAG = {
   blue: 'bg-[#DFEAF6] text-[#2A5582]', // online
   sand: 'bg-[#F2E4D3] text-[#74461C]', // in person
 };
-const modeTone = (mode) => (mode?.includes('آنلاین') ? TAG.blue : TAG.sand);
-
-function ModePill({ className, children }) {
-  return <span className={`absolute rounded-[50px] px-2 py-0.5 leading-[10px] ${modeTone(children)} ${className}`}>{children}</span>;
-}
-
-function FeaturedCard({ club }) {
-  return (
-    <Link to={`/clubs/${club.id}`} className="w-[160px] shrink-0">
-      <Poster club={club}>
-        {/* Hidden while every club is in person; bring back when one goes online.
-        <ModePill className="left-[11px] top-[13px] text-[10px]">{club.mode}</ModePill> */}
-      </Poster>
-      <div className="mt-[10px] px-2 flex flex-col gap-2">
-        <div className="flex flex-col gap-1">
-          {/* <p className="text-[8px] leading-[6px] text-[#2F6B3A]">ثبت‌نام باز</p> */}
-          <div>
-            <h3 className="font-display text-base text-[#221E1F]">{club.title}</h3>
-            {club.facilitator_name && <p className="text-xs text-[#7A7879]">با {club.facilitator_name}</p>}
-          </div>
-        </div>
-        <div className="flex flex-col gap-[7px]">
-          <p className="flex items-center gap-[5px] text-xs text-[#7A7879]">
-            <img src="/images/clubs/calendar.svg" width="10" height="10" alt="" />
-            {club.schedule}
-          </p>
-          <p className="text-sm font-bold text-[#221E1F]">{price(club.price)}</p>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
 function ClubRow({ club }) {
   return (
     <Link to={`/clubs/${club.id}`} className="flex gap-[10px] h-[148px]">
-      <Poster club={club} className="w-[111px] shrink-0">
-        {/* Hidden while every club is in person; bring back when one goes online.
-        <ModePill className="left-[6px] top-[11px] text-[8px]">{club.mode}</ModePill> */}
-      </Poster>
+      <Poster club={club} className="w-[111px] shrink-0" />
       <div className="flex-1 min-w-0 flex flex-col justify-between">
         <div className="flex flex-col gap-0.5">
           {/* <p className="text-[8px] text-[#2F6B3A]">ثبت‌نام باز</p> */}
@@ -137,20 +96,15 @@ function ClubRow({ club }) {
 }
 
 export default function ClubsPage() {
+  const clubs = useClubs();
   return (
     <div className="min-h-full bg-white">
       <ClubsHeader />
       <div className="anim-rise mx-auto max-w-[480px] px-3 pb-12">
-        {/* Featured row is off for now; set "featured": true in clubs.json and restore this to bring it back.
-        <h2 className="font-display text-[40px] leading-[1.2] text-[#221E1F] mt-8">انجمن‌های پیشنهادی</h2>
-        <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-3 px-3 mt-[23px]">
-          {featured.map((c) => <FeaturedCard key={c.id} club={c} />)}
-        </div>
-        */}
-
         <h2 className="font-display text-[32px] leading-[1.2] text-[#1B1819] mt-8">همه انجمن‌ها</h2>
         <div className="flex flex-col gap-8 mt-[27px]">
-          {allClubs.map((c) => <ClubRow key={c.id} club={c} />)}
+          {clubs?.map((c) => <ClubRow key={c.id} club={c} />)}
+          {clubs?.length === 0 && <p className="text-base text-[#7A7879]">فعلاً انجمنی برای نمایش نیست.</p>}
         </div>
         {/* Enamad trust seal, exactly as Enamad gave it: no rel attribute, or it stops showing. */}
         {/* <div className="mt-16 flex justify-center" dangerouslySetInnerHTML={{ __html: ENAMAD_SEAL }} /> */}

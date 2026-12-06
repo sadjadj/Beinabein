@@ -9,6 +9,7 @@ import { formatJalaliShort, todayGregorian, getJalaliParts } from '@/lib/jalali'
 import { computeGroupSessions, computeGroupTotalSessions, gregorianToMonthKey, currentJalaliMonthKey, registrationMonthKey } from '@/lib/groupSessions';
 import { Skeleton } from '@/components/SkeletonPatterns';
 import GroupForm from '@/components/GroupForm';
+import ClubSiteTab from '@/components/groups/ClubSiteTab';
 import JalaliDateInput from '@/components/JalaliDateInput';
 import PriceInput from '@/components/PriceInput';
 import PersonSearch from '@/components/PersonSearch';
@@ -51,6 +52,7 @@ export default function GroupProfile() {
   const [allGroups, setAllGroups] = useState([]);
   const [allPlans, setAllPlans] = useState([]);
   const [addingSession, setAddingSession] = useState(false);
+  const [siteTab, setSiteTab] = useState(false);
 
   const fetchData = async () => {
     setLoading(true);
@@ -333,16 +335,22 @@ export default function GroupProfile() {
 
           <div className="bg-white rounded-xl border border-border px-3 flex items-center gap-1 overflow-x-auto">
             {siblings.map(s => (
-              <Link key={s.id} to={`/clubs/${s.id}`} replace className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap ${s.id === id ? 'border-[#B74B40] text-[#B74B40]' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+              <Link key={s.id} to={`/clubs/${s.id}`} replace onClick={() => setSiteTab(false)} className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap ${s.id === id && !siteTab ? 'border-[#B74B40] text-[#B74B40]' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
                 <Calendar className="w-4 h-4" /> {sessionLabel(s) || 'سانس'}
                 {s.is_ended && <span className="text-xs text-muted-foreground">(پایان یافته)</span>}
               </Link>
             ))}
+            <button onClick={() => setSiteTab(true)} className={`px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap ${siteTab ? 'border-[#B74B40] text-[#B74B40]' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+              صفحه سایت
+            </button>
             <button onClick={() => setAddingSession(true)} className="mr-auto my-2 flex items-center gap-1 px-3 py-1.5 rounded-lg border border-dashed border-[#B74B40] text-[#B74B40] text-xs font-medium hover:bg-[#FDF2F1] whitespace-nowrap">
               <Plus className="w-3.5 h-3.5" /> سانس جدید
             </button>
           </div>
 
+          {siteTab ? (
+            <ClubSiteTab group={group} groups={allGroups} plans={plans} facilitators={facilitators} onSaved={fetchData} />
+          ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="bg-white rounded-xl border border-border p-5">
               <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
@@ -443,6 +451,7 @@ export default function GroupProfile() {
               <Link to={`/clubs/attendance/${group.id}`} className="block text-center text-sm text-[#B74B40] hover:underline mt-3">مدیریت حضور و غیاب</Link>
             </div>
           </div>
+          )}
         </>
       )}
       <PlanOverflowDialog payload={overflow} onAccept={acceptOverflow} onClose={() => setOverflow(null)} />

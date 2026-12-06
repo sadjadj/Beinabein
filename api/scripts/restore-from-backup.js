@@ -52,5 +52,20 @@ async function main() {
     }
     console.log(`files: restored ${ok} of ${Object.keys(index).length} resume PDFs`);
   }
+
+  // Club posters come back whenever Club is restored.
+  const postersDir = path.join(dir, 'posters');
+  if (fs.existsSync(path.join(postersDir, 'index.json')) && (!only.length || only.includes('Club'))) {
+    const index = JSON.parse(fs.readFileSync(path.join(postersDir, 'index.json')));
+    let ok = 0;
+    for (const [id, type] of Object.entries(index)) {
+      const res = await fetch(`${API_BASE_URL}/api/images/${id}`, {
+        method: 'PUT', headers: { 'Content-Type': type, Authorization: AUTH }, body: fs.readFileSync(path.join(postersDir, id)),
+      });
+      if (res.ok) ok++;
+      else console.log(`poster ${id}: FAILED ${res.status} ${await res.text()}`);
+    }
+    console.log(`posters: restored ${ok} of ${Object.keys(index).length} images`);
+  }
 }
 main();

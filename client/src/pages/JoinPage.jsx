@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { allClubs, ClubsHeader, Poster } from '@/pages/ClubsPage';
+import { ClubsHeader, Poster } from '@/pages/ClubsPage';
+import { useClubs } from '@/api/useClubs';
 import { api } from '@/api/client';
 
 // Join flow, from the Figma "Login-Signup-Separate Pages" wireframes:
@@ -77,14 +78,14 @@ function CodeStep({ phone, anim, devCode, onDone, onEditPhone, onResend }) {
   );
 }
 
-function Review({ club, name, phone, anim, onExpired }) {
+function Review({ club, session, name, phone, anim, onExpired }) {
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pay = async () => {
     setBusy(true); setError('');
     try {
-      const { payUrl } = await api.register({ phone, name, club_id: club.id });
+      const { payUrl } = await api.register({ phone, name, club_id: club.id, group_id: session?.id });
       window.location.assign(payUrl);
     } catch (e) {
       setBusy(false);
@@ -92,10 +93,7 @@ function Review({ club, name, phone, anim, onExpired }) {
     }
   };
   const rows = [
-    ['زمان', club.schedule],
-    // Hidden while every club is in person; bring back when one goes online.
-    // ['نحوه برگزاری', club.venue],
-    ['اولین جلسه شما', club.first_session],
+    ['زمان', session?.schedule || club.schedule],
     ['نام و نام خانوادگی', name],
     ['شماره همراه', faDigits(phone)],
   ].filter(([, v]) => v);
@@ -144,7 +142,10 @@ function Review({ club, name, phone, anim, onExpired }) {
 
 export default function JoinPage() {
   const { id } = useParams();
-  const club = allClubs.find((c) => c.id === id);
+  const clubs = useClubs();
+  const club = clubs?.find((c) => c.id === id);
+  const s = new URLSearchParams(useLocation().search).get('s');
+  const session = club && (club.sessions.find((x) => x.id === s) || club.sessions.find((x) => !x.full));
   // A retry from the failed-payment page arrives logged in, with name and phone.
   // ponytail: passed in router state until there are real accounts.
   const retry = useLocation().state;
@@ -174,7 +175,7 @@ export default function JoinPage() {
       <div className="mx-auto max-w-[480px] px-3">
         <div className="mt-[27px] text-base">{back}</div>
 
-        {!club ? (
+        {!clubs ? null : !club ? (
           <p className="mt-10 text-base text-[#7A7879]">این انجمن پیدا نشد.</p>
         ) : step === 0 ? (
           <Step key={step} title="ورود یا ثبت نام" hint="برای ادامه، شماره موبایل خود را وارد کنید." anim={anim}>
@@ -198,7 +199,7 @@ export default function JoinPage() {
             </form>
           </Step>
         ) : (
-          <Review key={step} anim={anim} club={club} name={name.trim()} phone={phone} onExpired={() => { setAnim('anim-back'); setStep(0); }} />
+          <Review key={step} anim={anim} club={club} session={session} name={name.trim()} phone={phone} onExpired={() => { setAnim('anim-back'); setStep(0); }} />
         )}
       </div>
     </div>

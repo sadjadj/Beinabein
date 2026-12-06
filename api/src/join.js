@@ -13,10 +13,9 @@
 
 const express = require('express');
 const crypto = require('node:crypto');
-const fs = require('node:fs');
-const path = require('node:path');
 const { pool } = require('./db');
 const { limitPublicSubmissions } = require('./rateLimit');
+const { siteClubs, registrationMonth } = require('./clubs');
 
 const FAKE = process.env.JOIN_FAKE === '1';
 const MERCHANT = process.env.ZARINPAL_MERCHANT_ID;
@@ -40,20 +39,6 @@ async function sendSms(phone, text) {
   throw new Error('SMS provider not wired');
 }
 
-// The site's clubs live in clubs.json (copied next to the API by the Dockerfile;
-// read from the client folder when the API runs from the repo). Read per request
-// so the price always comes from the server, never from the browser.
-function findClub(id) {
-  for (const p of [path.join(__dirname, '..', 'clubs.json'), path.join(__dirname, '..', '..', 'client', 'src', 'data', 'clubs.json')]) {
-    if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, 'utf8')).find((c) => c.id === id);
-  }
-  throw new Error('clubs.json not found');
-}
-
-const jalaliMonth = (d) => {
-  const parts = new Intl.DateTimeFormat('en-u-ca-persian-nu-latn', { year: 'numeric', month: '2-digit', timeZone: 'Asia/Tehran' }).formatToParts(d);
-  return `${parts.find((p) => p.type === 'year').value}-${parts.find((p) => p.type === 'month').value}`;
-};
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' }); // YYYY-MM-DD
 
 const insertEntity = async (collection, data) => {
@@ -61,16 +46,6 @@ const insertEntity = async (collection, data) => {
   await pool.query('INSERT INTO entities (collection, id, data) VALUES ($1, $2, $3)', [collection, id, { created_date: new Date().toISOString(), ...data }]);
   return { id, ...data };
 };
-
-// The club's dashboard group: clubs.json `group_id` if set, else a group with the
-// same title, else a new one — so the first registration creates it in the dashboard.
-async function groupFor(club) {
-  const { rows } = club.group_id
-    ? await pool.query(`SELECT id, data FROM entities WHERE collection = 'Group' AND id = $1`, [club.group_id])
-    : await pool.query(`SELECT id, data FROM entities WHERE collection = 'Group' AND data->>'title' = $1 LIMIT 1`, [club.title]);
-  if (rows[0]) return { id: rows[0].id, ...rows[0].data };
-  return insertEntity('Group', { title: club.title, description: club.about || '', capacity: club.capacity || undefined, facilitator_ids: [] });
-}
 
 const isPhone = (p) => typeof p === 'string' && /^09\d{9}$/.test(p);
 const bad = (res, error, status = 400) => res.status(status).json({ error });
@@ -110,11 +85,15 @@ router.post('/verify', async (req, res, next) => {
 // Creates a pending payment and returns where to send the browser.
 router.post('/register', limitPublicSubmissions, async (req, res, next) => {
   try {
-    const { phone, name, club_id } = req.body || {};
+    const { phone, name, club_id, group_id } = req.body || {};
     const e = codes.get(phone);
     if (!e?.verifiedUntil || e.verifiedUntil < Date.now()) return bad(res, 'لطفاً دوباره شماره موبایل را تایید کنید.', 401);
-    const club = findClub(String(club_id || ''));
+    const [club] = await siteClubs(String(club_id || ''));
     if (!club || !club.price) return bad(res, 'این انجمن پیدا نشد.');
+    // The سانس: the one picked, or the only one.
+    const session = club.sessions.find((x) => x.id === group_id) || (club.sessions.length === 1 ? club.sessions[0] : null);
+    if (!session) return bad(res, 'سانس را انتخاب کنید.');
+    if (club.is_full || session.full) return bad(res, 'ظرفیت این سانس تکمیل است.');
     const fullName = String(name || '').trim().slice(0, 100);
     if (!fullName) return bad(res, 'نام را وارد کنید.');
 
@@ -138,7 +117,7 @@ router.post('/register', limitPublicSubmissions, async (req, res, next) => {
     }
     await pool.query(
       `INSERT INTO payments (id, authority, amount, data) VALUES ($1, $2, $3, $4)`,
-      [id, authority, amount, { phone, name: fullName, club_id: club.id }]
+      [id, authority, amount, { phone, name: fullName, club_id: club.id, group_id: session.id, plan_name: club.plan_name }]
     );
     res.json({ payUrl });
   } catch (err) { next(err); }
@@ -176,19 +155,18 @@ router.get('/callback', async (req, res, next) => {
     const claimed = await pool.query(`UPDATE payments SET status = 'paid', ref_id = $2 WHERE id = $1 AND status = 'pending'`, [pay.id, refId]);
     if (!claimed.rowCount) return done(true);
 
-    const { phone, name, club_id } = pay.data;
-    const club = findClub(club_id);
-    const group = await groupFor(club);
+    const { phone, name, group_id, plan_name } = pay.data;
+    const g = await pool.query(`SELECT id, data FROM entities WHERE collection = 'Group' AND id = $1`, [group_id]);
+    // ponytail: payments started before the clubs sync carry no group_id; none are expected
+    // (online joining was never opened). If one appears, register it by hand from the payments table.
+    if (!g.rows[0]) { console.error('[join] paid payment without a group', pay.id); return done(true); }
+    const group = { id: g.rows[0].id, ...g.rows[0].data };
     const person = await pool.query(`SELECT id, data FROM entities WHERE collection = 'Person' AND data->>'phone' = $1 LIMIT 1`, [phone]);
     if (!person.rows[0]) await insertEntity('Person', { phone, full_name: name, first_usage: today() });
     else if (!person.rows[0].data.full_name) await pool.query(`UPDATE entities SET data = data || $2 WHERE collection = 'Person' AND id = $1`, [person.rows[0].id, { full_name: name }]);
 
-    // Same month rule as the dashboard's registrationMonthKey: registering before
-    // the group starts counts for its first month.
-    const now = jalaliMonth(new Date());
-    const start = group.start_date ? jalaliMonth(new Date(group.start_date)) : '';
     const purchase = await insertEntity('GroupPurchase', {
-      group_id: group.id, group_title: group.title, month: start && now < start ? start : now,
+      group_id: group.id, group_title: group.title, month: registrationMonth(group), plan_name: plan_name || '',
       price: pay.amount, quantity: 1, purchase_date: today(), payment_method: 'online', is_paid: true,
       person_name: name, person_phone: phone, description: `ثبت‌نام از سایت — کد پیگیری ${refId}`,
     });
@@ -203,7 +181,7 @@ router.get('/payment/:id', async (req, res, next) => {
     const { rows } = await pool.query('SELECT status, amount, ref_id, data FROM payments WHERE id = $1', [req.params.id]);
     if (!rows[0]) return bad(res, 'not found', 404);
     const { status, amount, ref_id, data } = rows[0];
-    res.json({ status, amount, ref_id, club_id: data.club_id, name: data.name, phone: data.phone });
+    res.json({ status, amount, ref_id, club_id: data.club_id, group_id: data.group_id, name: data.name, phone: data.phone });
   } catch (err) { next(err); }
 });
 
