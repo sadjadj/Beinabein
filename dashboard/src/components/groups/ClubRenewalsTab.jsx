@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Search } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { TableSkeleton } from '@/components/SkeletonPatterns';
 import { toPersianNum } from '@/lib/stats';
@@ -16,6 +17,13 @@ function DaysBadge({ today, date }) {
   return <span className={`mr-2 text-[11px] font-medium px-2 py-0.5 rounded-full ${cls}`}>{text}</span>;
 }
 
+// Name or phone; Persian digits in either match Latin ones.
+const latin = (t) => String(t || '').replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).toLowerCase();
+const matchesSearch = (p, q) => {
+  const term = latin(q).trim();
+  return !term || latin(p.person_name).includes(term) || latin(p.person_phone).includes(term);
+};
+
 export default function ClubRenewalsTab() {
   const [groups, setGroups] = useState([]);
   const [plans, setPlans] = useState([]);
@@ -24,6 +32,7 @@ export default function ClubRenewalsTab() {
   const [error, setError] = useState('');
   const [view, setView] = useState('open');
   const [groupFilter, setGroupFilter] = useState('');
+  const [search, setSearch] = useState('');
   const [renewing, setRenewing] = useState(null);
 
   useEffect(() => {
@@ -38,8 +47,8 @@ export default function ClubRenewalsTab() {
   const today = todayGregorian();
   const rows = useMemo(
     () => (view === 'open' ? openRenewals(groups, purchases, today) : closedRenewals(groups, purchases))
-      .filter(r => matchesClubFilter(groupFilter, r.group, groups)),
-    [view, groups, purchases, today, groupFilter]
+      .filter(r => matchesClubFilter(groupFilter, r.group, groups) && matchesSearch(r.purchase, search)),
+    [view, groups, purchases, today, groupFilter, search]
   );
 
   const changed = () => window.dispatchEvent(new Event('renewals-changed'));
@@ -73,6 +82,11 @@ export default function ClubRenewalsTab() {
       <div className="p-4 border-b border-border space-y-3">
         <h3 className="text-sm font-semibold">{view === 'open' ? 'در انتظار تمدید' : 'پیگیری‌شده'} ({toPersianNum(rows.length)})</h3>
         <div className="flex items-center gap-2 flex-wrap">
+          <div className="relative flex-1 min-w-[180px] max-w-xs">
+            <Search className="w-4 h-4 text-muted-foreground absolute right-3 top-1/2 -translate-y-1/2" />
+            <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="جستجوی نام یا تلفن" aria-label="جستجوی نام یا تلفن"
+              className="w-full pr-9 pl-3 py-1.5 rounded-lg border border-input bg-background text-sm" />
+          </div>
           <select value={groupFilter} onChange={e => setGroupFilter(e.target.value)} className="px-3 py-1.5 rounded-lg border border-input bg-background text-sm" aria-label="انجمن">
             <option value="">همه انجمن‌ها</option>
             <ClubFilterOptions groups={groups.filter(g => !g.is_ended)} />
