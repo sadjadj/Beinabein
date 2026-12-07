@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function FormField({ label, value, onChange, type = "text", inputMode, placeholder, required, optional, hint, error }) {
+export default function FormField({ label, value, onChange, type = "text", dir, inputMode, placeholder, required, optional, hint, error }) {
   return (
     <div className="mb-7">
       {label &&
@@ -22,7 +22,7 @@ export default function FormField({ label, value, onChange, type = "text", input
 
       <input
         type={type}
-        dir={type === "url" ? "ltr" : undefined}
+        dir={dir || (type === "url" ? "ltr" : undefined)}
         inputMode={inputMode}
         value={value || ""}
         onChange={(e) => onChange(e.target.value)}

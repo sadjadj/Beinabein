@@ -49,11 +49,33 @@ export function TwoBasic({ formData, updateField }) {
       <FormField label="سن" inputMode="numeric" value={formData.age} onChange={(v) => updateField("age", toDigits(v).slice(0, 3))} required placeholder="پاسخ کوتاه" />
       <FormField label="شغل یا پروژه‌ای که در حال حاضر مشغول به آن هستید" value={formData.job} onChange={(v) => updateField("job", v)} placeholder="پاسخ کوتاه" />
       <FormField label="صفحه‌ای که شاید با آن بتوانیم بهتر شما را بشناسیم" value={formData.work_link} onChange={(v) => updateField("work_link", v)} placeholder="لینک (اینستاگرام، سایت، ...)" />
+      <FormField label="آیدی تلگرام" dir="ltr" value={formData.telegram_id} onChange={(v) => updateField("telegram_id", v)} placeholder="@username" />
     </div>
   );
 }
 
-export const aboutValid = (d) => !!(d.why_gathering || "").trim() && !!(d.topics || "").trim();
+export const aboutValid = (d) => !!(d.why_gathering || "").trim() && !!(d.topics || "").trim() && !!d.club_format;
+
+// Stored as the label itself, so the dashboard shows it as is.
+const FORMATS = ["آنلاین", "حضوری", "فرقی ندارد"];
+
+function Choice({ label, options, value, onChange }) {
+  return (
+    <div className="mb-8">
+      <p className="text-[14px] font-semibold leading-[1.8] text-[#0A0A0A] mb-3">
+        {label}<span className="text-[#8C8C8C] font-normal mr-1 text-[12px]">*</span>
+      </p>
+      <div role="radiogroup" aria-label={label} className="flex gap-2">
+        {options.map((o) => (
+          <button key={o} type="button" role="radio" aria-checked={value === o} onClick={() => onChange(o)}
+            className={`px-4 py-2 text-[13px] font-semibold transition-colors ${value === o ? "bg-[#0A0A0A] text-[#F4F4F4]" : "bg-[#E2E2E2] text-[#0A0A0A]"}`}>
+            {o}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function TwoAbout({ formData, updateField }) {
   return (
@@ -61,6 +83,7 @@ export function TwoAbout({ formData, updateField }) {
       <h2 className="text-[20px] font-bold text-[#0A0A0A] mb-6">درباره‌ی جمع</h2>
       <LongAnswer label="چرا به نظرتان در این دوره و زمانه «جمع» لازم است؟ (از جواب‌های کلیشه‌ای به شدت بپرهیزید)" value={formData.why_gathering} onChange={(v) => updateField("why_gathering", v)} required />
       <LongAnswer label="حول چه موضوع یا دغدغه‌ای می‌توانید در بینابین انجمن بسازید؟" value={formData.topics} onChange={(v) => updateField("topics", v)} required />
+      <Choice label="انجمنی که می‌خواهید بسازید به چه صورت برگزار می‌شود؟" options={FORMATS} value={formData.club_format} onChange={(v) => updateField("club_format", v)} />
       <LongAnswer label="چرا فکر می‌کنید این موضوع ظرفیت شکل دادن به یک انجمن را دارد؟" value={formData.topic_capacity} onChange={(v) => updateField("topic_capacity", v)} />
     </div>
   );
