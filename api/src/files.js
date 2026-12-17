@@ -31,7 +31,7 @@ async function saveResumePdf(bytes, filename) {
   // Uploads whose form was never submitted are left behind with no application
   // pointing at them — sweep the day-old ones here rather than run a cron.
   await pool.query(
-    `DELETE FROM files f WHERE f.created_at < now() - interval '1 day'
+    `DELETE FROM files f WHERE f.content_type = 'application/pdf' AND f.created_at < now() - interval '1 day'
        AND NOT EXISTS (SELECT 1 FROM entities e WHERE e.collection = 'Application' AND e.data->>'resume_file_id' = f.id)`
   );
   const id = crypto.randomUUID();
