@@ -133,14 +133,14 @@ export function YaldaPoem() {
     <div className={`y405 t-${theme}`}>
       {/* key: a new fal replays the whole reveal */}
       <div key={n} className="fr slam" style={{ padding: '40px 12px 24px', gap: 30 }}>
-        <div className="logo d0" role="img" aria-label="بین آ بین" style={{ width: 62, height: 35, transform: 'rotate(-20deg)', marginTop: 36, marginBottom: -18 }} />
+        <div className="logo d0" role="img" aria-label="بین آ بین" style={{ width: 62, height: 35, transform: 'rotate(-20deg)', marginTop: 76, marginBottom: -18 }} />
         <div ref={verse} className="verse vb" style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <span className="d1">{poem.verse[0]}</span>
           <span className="d2">{poem.verse[1]}</span>
         </div>
-        <div className="pom d3" aria-hidden="true" />
+        <div className="pom d3" aria-hidden="true" style={{ margin: '18px 0' }} />
         <div style={{ position: 'relative', width: '100%' }}>
-          <p className="d4" style={{ margin: 0, fontWeight: 800, fontSize: 16, lineHeight: 1.6, textAlign: 'justify', textWrap: 'pretty' }}>{poem.meaning}</p>
+          <p className="d4" style={{ margin: 0, fontWeight: 800, fontSize: 15, lineHeight: 1.45, textAlign: 'justify', textWrap: 'pretty' }}>{poem.meaning}</p>
           <div className="fx" aria-hidden="true">
             <div className="fxin">
               {DUST.map(([l, t, s, dx, dy, o, d], i) => (
@@ -152,12 +152,12 @@ export function YaldaPoem() {
             </div>
           </div>
         </div>
-        <div className="d5" style={{ marginTop: 'auto', width: 'calc(100% - 24px)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <button type="button" className="btn" onClick={share}>
+        <div className="d5" style={{ marginTop: 'auto', width: 'calc(100% - 24px)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <button type="button" className="sh" onClick={share}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.6" /></svg>
-            <span>اشتراک در استوری اینستاگرام</span>
+            <span>اشتراک گذاری در اینستاگرام</span>
           </button>
-          <button type="button" className="ghost" onClick={() => navigate(`/yalda405/${pickPoem()}`)}>دوباره فال بگیر</button>
+          <button type="button" className="again" onClick={() => navigate(`/yalda405/${pickPoem()}`)}>دوباره فال بگیر</button>
         </div>
       </div>
     </div>
