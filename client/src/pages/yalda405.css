@@ -1,0 +1,83 @@
+/* Yalda 1405 fal (/yalda405). Design: "Yalda 405 fal options" canvas, slam reveal (board 4). */
+.y405 { --bg: #d84030; --ink: #efe0ce; --acc: #efe0ce; --frame: url(/images/yalda405/frame-cream.png); }
+.y405.t-cream { --bg: #efe0ce; --ink: #d84030; --acc: #d84030; --frame: url(/images/yalda405/frame-red.png); }
+.y405.t-green2 { --bg: #117446; --ink: #efe0ce; --acc: #d84030; }
+
+.y405 {
+  min-height: 100dvh; box-sizing: border-box; padding: 16px;
+  background: var(--bg); color: var(--ink); font-family: Ray, Tahoma, sans-serif;
+  display: flex; flex-direction: column; align-items: center; overflow: hidden;
+}
+.y405 .fr {
+  flex: 1; width: 100%; max-width: 440px; box-sizing: border-box;
+  border: 24px solid transparent; border-image: var(--frame) 72 round;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.y405 .logo, .y405 .pom { -webkit-mask: center/contain no-repeat; mask: center/contain no-repeat; }
+.y405 .logo { background: var(--ink); -webkit-mask-image: url(/images/yalda405/logo.svg); mask-image: url(/images/yalda405/logo.svg); align-self: flex-end; }
+.y405 .pom { background: var(--acc); -webkit-mask-image: url(/images/yalda405/pom.svg); mask-image: url(/images/yalda405/pom.svg); width: 77px; height: 24px; flex: none; }
+.y405 .btn, .y405 .ghost {
+  min-height: 44px; width: 100%; border-radius: 999px; font: 800 15px Ray, Tahoma, sans-serif;
+  display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+}
+.y405 .btn { background: var(--ink); color: var(--bg); border: 0; }
+.y405 .ghost { background: transparent; color: inherit; border: 2px solid currentColor; }
+.y405 .verse { font-family: Azar, serif; white-space: nowrap; font-size: 23px; line-height: 1.8; } /* shrunk in JS when a line is too wide */
+
+/* Poem page: lines written in right to left, then the meaning slams down */
+@keyframes y405-fade { from { opacity: 0 } }
+@keyframes y405-wipe { from { clip-path: inset(0 0 0 100%) } }
+@keyframes y405-slam {
+  0% { opacity: 0; transform: translateY(-30%) scale(5.5) rotate(-9deg); filter: blur(10px); animation-timing-function: cubic-bezier(.6,0,1,.5) }
+  8% { opacity: 1 }
+  72% { transform: none; filter: blur(0); animation-timing-function: cubic-bezier(.2,.8,.3,1) }
+  80% { transform: scale(1.06,.86) }
+  90% { transform: scale(.98,1.04) }
+}
+@keyframes y405-push {
+  0% { translate: 0 0; rotate: 0deg; animation-timing-function: cubic-bezier(.2,.9,.3,1) }
+  18% { translate: 0 var(--w); rotate: var(--r); animation-timing-function: cubic-bezier(.45,0,.25,1) }
+  50% { translate: 0 calc(var(--w) * -.4); rotate: calc(var(--r) * -.6) }
+  76% { translate: 0 calc(var(--w) * .15); rotate: calc(var(--r) * .25) }
+  100% { translate: 0 0; rotate: 0deg }
+}
+@keyframes y405-swell {
+  0% { border-image-outset: 0; animation-timing-function: cubic-bezier(.2,.9,.3,1) }
+  18% { border-image-outset: 12px 9px; animation-timing-function: cubic-bezier(.45,0,.25,1) }
+  50% { border-image-outset: 0 }
+  74% { border-image-outset: 4px 3px }
+  100% { border-image-outset: 0 }
+}
+@keyframes y405-dust {
+  0% { opacity: 0; transform: translate(-50%,-50%) scale(.3) }
+  12% { opacity: var(--o) }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(2.2) }
+}
+@keyframes y405-chip {
+  0% { opacity: 0; transform: translate(-50%,-50%) rotate(0deg); animation-timing-function: cubic-bezier(.2,.8,.4,1) }
+  5% { opacity: 1 }
+  45% { transform: translate(calc(-50% + var(--dx) * .6), calc(-50% + var(--uy))) rotate(170deg); animation-timing-function: cubic-bezier(.5,0,.9,.6) }
+  85% { opacity: 1 }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(330deg) }
+}
+.y405 .slam.fr { animation: y405-swell 1.47s 4.54s both; }
+.y405 .slam .d0 { animation: y405-wipe .85s .75s ease-in-out both, y405-push 1.47s 4.47s both; --w: -24px; --r: 9deg; }
+.y405 .slam .verse span { display: inline-block; }
+.y405 .slam .d1 { animation: y405-wipe 1.25s 1.2s ease-in-out both; }
+.y405 .slam .d2 { animation: y405-wipe 1.25s 2.25s ease-in-out both; }
+.y405 .slam .vb { animation: y405-push 1.47s 4.37s both; --w: -30px; --r: -2.5deg; }
+.y405 .slam .d3 { animation: y405-fade .5s 3.35s both, y405-push 1.47s 4.3s both; --w: -42px; --r: 7deg; }
+.y405 .slam .d4 { position: relative; z-index: 2; animation: y405-slam .98s 3.6s both; }
+.y405 .slam .d5 { animation: y405-fade .5s 3.35s both, y405-push 1.47s 4.34s both; --w: 32px; --r: -1.5deg; }
+.y405 .dust { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, var(--ink), transparent); opacity: 0; pointer-events: none; animation: y405-dust 2.24s cubic-bezier(.12,.7,.3,1) both; }
+.y405 .chip { position: absolute; border-radius: 50% 50% 50% 50%/60% 60% 40% 40%; background: var(--acc); opacity: 0; pointer-events: none; animation: y405-chip 1.61s both; }
+/* dust stays inside the frame, softened at the sides */
+.y405 .fx { position: absolute; inset: -220px -12px -160px; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 22px, #000 calc(100% - 22px), transparent); }
+.y405 .fxin { position: absolute; inset: 220px 12px 160px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .y405 *, .y405 .slam.fr { animation: none !important; }
+  .y405 .fx { display: none; }
+}

@@ -8,6 +8,7 @@ import ClubDetailPage from '@/pages/ClubDetailPage';
 import PanelPage from '@/pages/PanelPage';
 import JoinPage from '@/pages/JoinPage';
 import ResultPage from '@/pages/ResultPage';
+import YaldaIntro, { YaldaPoem } from '@/pages/Yalda405Page';
 import { AboutPage, ContactPage } from '@/pages/InfoPage';
 import StepWizard, { callTwoSteps } from '@/components/club-owner-call/wizard/StepWizard';
 
@@ -37,6 +38,8 @@ export default function App() {
         <Route path="/result/:kind" element={<ResultPage />} />
         <Route path="/panel" element={<PanelPage />} />
         <Route path="/panel/payments" element={<PanelPage />} />
+        <Route path="/yalda405" element={<YaldaIntro />} />
+        <Route path="/yalda405/:n" element={<YaldaPoem />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route element={<Layout />}>
