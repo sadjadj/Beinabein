@@ -34,18 +34,27 @@ function pickPoem() {
   return n;
 }
 
-function useTitle() {
+// Title, plus the theme colour on <html>/<body> and theme-color, so Safari's
+// toolbars and the overscroll area match the page instead of showing white.
+function usePage(theme) {
   useEffect(() => {
-    const prev = document.title;
+    const bg = COLORS[theme][0], root = document.documentElement.style, body = document.body.style;
+    const prev = [document.title, root.background, body.background];
     document.title = 'فال حافظ | شب یلدا ۱۴۰۵';
-    return () => { document.title = prev; };
-  }, []);
+    root.background = body.background = bg;
+    const meta = Object.assign(document.createElement('meta'), { name: 'theme-color', content: bg });
+    document.head.append(meta);
+    return () => {
+      [document.title, root.background, body.background] = prev;
+      meta.remove();
+    };
+  }, [theme]);
 }
 
 export default function YaldaIntro() {
   const theme = useTheme();
   const navigate = useNavigate();
-  useTitle();
+  usePage(theme);
   return (
     <div className={`y405 t-${theme}`}>
       <div className="fr" style={{ padding: '48px 24px 24px', gap: 34 }}>
@@ -78,7 +87,7 @@ export function YaldaPoem() {
   const poem = POEMS[n - 1];
   const verse = useRef(null);
   const story = useRef(null);
-  useTitle();
+  usePage(theme);
 
   useEffect(() => {
     if (!poem) return;
@@ -124,8 +133,8 @@ export function YaldaPoem() {
     <div className={`y405 t-${theme}`}>
       {/* key: a new fal replays the whole reveal */}
       <div key={n} className="fr slam" style={{ padding: '40px 12px 24px', gap: 30 }}>
-        <div className="logo d0" role="img" aria-label="بین آ بین" style={{ width: 62, height: 35, transform: 'rotate(-20deg)' }} />
-        <div ref={verse} className="verse vb" style={{ marginTop: 18, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <div className="logo d0" role="img" aria-label="بین آ بین" style={{ width: 62, height: 35, transform: 'rotate(-20deg)', marginTop: 36, marginBottom: -18 }} />
+        <div ref={verse} className="verse vb" style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <span className="d1">{poem.verse[0]}</span>
           <span className="d2">{poem.verse[1]}</span>
         </div>
@@ -232,19 +241,21 @@ async function renderStory(poem, theme) {
   ctx.font = `${vs}px Azar`;
   const widest = Math.max(...poem.verse.map((l) => ctx.measureText(l).width));
   if (widest > cw) vs = (vs * cw) / widest;
+  const verseLeft = (W - (widest * vs) / 60) / 2;
   ctx.font = '800 40px Ray';
   const lines = wrap(ctx, poem.meaning, cw);
 
-  // logo, verse, pomegranates, meaning: centred between the top and the bottom mark
-  const vh = vs * 1.8, total = 90 + gap + 2 * vh + gap + 60 + gap + lines.length * lh;
+  // logo, verse, pomegranates, meaning: centred between the top and the bottom mark.
+  // The logo is turned 20°, so it takes 141px of height; it sits 8px above the verse.
+  const vh = vs * 1.8, total = 141 + 8 + 2 * vh + gap + 60 + gap + lines.length * lh;
   let y = 240 + Math.max(0, (1612 - gap - 240 - total) / 2);
 
   ctx.save();
-  ctx.translate(R - 82, y + 45);
+  ctx.translate(verseLeft + 82, y + 70);
   ctx.rotate((-20 * Math.PI) / 180);
   ctx.drawImage(tint(logo, 164, 90, ink), -82, -45);
   ctx.restore();
-  y += 90 + gap;
+  y += 141 + 8;
 
   ctx.font = `${vs}px Azar`;
   ctx.textAlign = 'center';
