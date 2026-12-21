@@ -64,8 +64,11 @@ export default function YaldaIntro() {
           <p style={{ margin: 0, fontFamily: 'Azar, serif', fontSize: 30, lineHeight: 1.2 }}>شب یلدا ۱۴۰۵</p>
         </div>
         <div className="pom" aria-hidden="true" />
-        <p style={{ margin: 0, fontWeight: 700, fontSize: 17, lineHeight: 1.6, textWrap: 'pretty' }}>
-          یلدا بلندترین شب سال است و فال حافظ رسم همیشگی‌اش. چشم‌هایتان را ببندید، نیت کنید و بعد دکمه را بزنید تا حافظ برایتان بخواند.
+        <p style={{ margin: '0 -22px', alignSelf: 'stretch', fontWeight: 700, fontSize: 18, lineHeight: 1.6, textWrap: 'pretty' }}>
+          فال در بینابین رسم و آیین خودش را دارد. پس لطفا اول کاملا جدی نیت کنید و بعد روی دکمه زیر بزنید. در صورت درست از آب درنیامدن مشکل از نیت‌تان بوده‌ است. دوباره امتحان کنید.
+        </p>
+        <p style={{ margin: 0, fontWeight: 700, fontSize: 15, lineHeight: 1.6, textWrap: 'pretty' }}>
+          <b style={{ fontWeight: 800 }}>هشدار:</b> فال‌ها کمی بدفاز و رک هستند. خود را آماده کنید.
         </p>
         <button type="button" className="btn" style={{ marginTop: 'auto' }} onClick={() => navigate(`/yalda405/${pickPoem()}`)}>
           نیت کردم، فال بگیر
@@ -86,7 +89,11 @@ export function YaldaPoem() {
   const n = Number(useParams().n);
   const poem = POEMS[n - 1];
   const verse = useRef(null);
+  const head = useRef(null);
+  const fal = useRef(null);
   const story = useRef(null);
+  const [fold, setFold] = useState({ n, s: '' });
+  const ghazal = fold.n === n ? fold.s : ''; // a new fal starts closed
   usePage(theme);
 
   useEffect(() => {
@@ -97,14 +104,13 @@ export function YaldaPoem() {
     story.current.catch(() => {});
   }, [n]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Each verse line stays on one line: shrink the font until the widest fits.
+  // Every verse line stays on one line: shrink the font until the widest fits.
+  // The fal's beyt and the full ghazal are fitted separately (23px and 18px).
   useLayoutEffect(() => {
-    const el = verse.current;
-    if (!el) return;
+    if (!verse.current) return;
     const fit = () => {
-      el.style.fontSize = '';
-      const widest = Math.max(...[...el.children].map((s) => s.offsetWidth));
-      if (widest > el.clientWidth) el.style.fontSize = `${(parseFloat(getComputedStyle(el).fontSize) * el.clientWidth * 0.98) / widest}px`;
+      fitLines([verse.current]);
+      fitLines([...head.current.querySelectorAll('.gz')]);
     };
     fit();
     document.fonts?.ready.then(fit);
@@ -113,6 +119,13 @@ export function YaldaPoem() {
   }, [n]);
 
   if (!poem) return <Navigate to="/yalda405" replace />;
+
+  function toggleGhazal() {
+    const open = ghazal !== 'on';
+    setFold({ n, s: open ? 'on' : 'off' });
+    // closing from the end of a long ghazal: bring the fal back into view
+    if (!open) fal.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 
   async function share() {
     const blob = await story.current;
@@ -133,10 +146,25 @@ export function YaldaPoem() {
     <div className={`y405 t-${theme}`}>
       {/* key: a new fal replays the whole reveal */}
       <div key={n} className="fr slam" style={{ padding: '40px 12px 24px', gap: 30 }}>
-        <div className="logo d0" role="img" aria-label="بین آ بین" style={{ width: 62, height: 35, transform: 'rotate(-20deg)', marginTop: 76, marginBottom: -18 }} />
-        <div ref={verse} className="verse vb" style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <span className="d1">{poem.verse[0]}</span>
-          <span className="d2">{poem.verse[1]}</span>
+        <div ref={head} className="head">
+          <div className="logo d0" role="img" aria-label="بین آ بین" style={{ width: 62, height: 35, transform: 'rotate(-20deg)', marginTop: 76, marginBottom: 12 }} />
+          {/* full ghazal: the beyts before the fal unfold upward, the ones after it downward */}
+          <div className={`ex top ${ghazal}`}><div><div className="gz">
+            {poem.beyts.slice(0, poem.beyt).map(([a, b], i) => <p key={i} className="b"><span>{a}</span><span>{b}</span></p>)}
+          </div></div></div>
+          <div ref={fal} className={`fal ${ghazal}`}>
+            <div className="lbl"><span>بیت فال شما</span></div>
+            <div ref={verse} className="verse vb">
+              <span className="d1">{poem.verse[0]}</span>
+              <span className="d2">{poem.verse[1]}</span>
+            </div>
+          </div>
+          <div className={`ex bot ${ghazal}`}><div><div className="gz">
+            {poem.beyts.slice(poem.beyt + 1).map(([a, b], i) => <p key={i} className="b"><span>{a}</span><span>{b}</span></p>)}
+            <p className="src">متن از <a href={poem.source} target="_blank" rel="noopener noreferrer">گنجور</a></p>
+            <button type="button" className="again" onClick={toggleGhazal}>بستن غزل</button>
+          </div></div></div>
+          <button type="button" className={`again more ${ghazal}`} onClick={toggleGhazal}>مشاهده کامل غزل</button>
         </div>
         <div className="pom d3" aria-hidden="true" style={{ margin: '18px 0' }} />
         <div style={{ position: 'relative', width: '100%' }}>
@@ -155,13 +183,26 @@ export function YaldaPoem() {
         <div className="d5" style={{ marginTop: 'auto', width: 'calc(100% - 24px)', display: 'flex', flexDirection: 'column', gap: 4 }}>
           <button type="button" className="sh" onClick={share}>
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.6" /></svg>
-            <span>اشتراک گذاری در اینستاگرام</span>
+            <span>اشتراک‌گذاری فال بدفازتان در اینستاگرام</span>
           </button>
           <button type="button" className="again" onClick={() => navigate(`/yalda405/${pickPoem()}`)}>دوباره فال بگیر</button>
         </div>
       </div>
     </div>
   );
+}
+
+// Shrinks each box's font so its widest line fits; boxes in one call share a size.
+function fitLines(boxes) {
+  if (!boxes.length) return;
+  boxes.forEach((b) => { b.style.fontSize = ''; });
+  const lines = boxes.flatMap((b) => [...b.querySelectorAll('span')]);
+  const widest = Math.max(0, ...lines.map((s) => s.offsetWidth));
+  const room = boxes[0].clientWidth;
+  if (widest > room) {
+    const size = `${(parseFloat(getComputedStyle(boxes[0]).fontSize) * room * 0.98) / widest}px`;
+    boxes.forEach((b) => { b.style.fontSize = size; });
+  }
 }
 
 // ---- Instagram story image (1080×1920): verse, meaning, logos, no URL ----

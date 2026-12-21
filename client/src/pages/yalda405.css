@@ -35,6 +35,43 @@
 }
 .y405 .verse { font-family: Azar, serif; white-space: nowrap; font-size: 23px; line-height: 1.8; } /* shrunk in JS when a line is too wide */
 
+/* Full ghazal («مشاهده کامل غزل»): the beyts before the fal unfold upward and the
+   ones after it downward; «بستن غزل» folds them back. '' closed, .on open, .off folding. */
+.y405 .head { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.y405 .vb { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.y405 .ex { width: 100%; display: grid; grid-template-rows: 0fr; }
+.y405 .ex > div { min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.y405 .ex.top > div { justify-content: flex-end; }
+.y405 .ex.on { grid-template-rows: 1fr; animation: y405-unfold .9s cubic-bezier(.3,.1,.2,1) both; }
+.y405 .ex.off { animation: y405-fold .8s cubic-bezier(.4,0,.2,1) both; }
+.y405 .gz { display: flex; flex-direction: column; align-items: center; gap: 16px; font-family: Azar, serif; font-size: 18px; }
+.y405 .top .gz { padding-bottom: 16px; }
+.y405 .bot .gz { padding-top: 16px; }
+.y405 .b { margin: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.75; white-space: nowrap; opacity: .85; }
+.y405 .src { margin: 4px 0 -12px; font: 400 12px Ray, Tahoma, sans-serif; opacity: .75; }
+.y405 .src a { color: inherit; }
+/* the fal's beyt gets a band; it reaches 10px past the text column on each side */
+.y405 .fal { align-self: stretch; margin: 0 -10px; padding: 0 14px; display: flex; flex-direction: column; align-items: center; }
+.y405 .fal.on, .y405 .fal.off { --r: 9px;
+  -webkit-mask: radial-gradient(var(--r) at var(--r) var(--r), #0000 calc(100% - .6px), #000 100%) calc(-1 * var(--r)) calc(-1 * var(--r));
+  mask: radial-gradient(var(--r) at var(--r) var(--r), #0000 calc(100% - .6px), #000 100%) calc(-1 * var(--r)) calc(-1 * var(--r));
+}
+.y405 .fal.on { background-color: color-mix(in srgb, var(--ink) 15%, transparent); padding-block: 4px 8px; animation: y405-band-in .6s both; }
+.y405 .fal.off { animation: y405-band-out .6s .2s both; }
+.y405 .lbl { display: grid; grid-template-rows: 0fr; opacity: 0; }
+.y405 .lbl > span { min-height: 0; overflow: hidden; padding-top: 6px; font: 700 12px Ray, Tahoma, sans-serif; }
+.y405 .fal.on .lbl { grid-template-rows: 1fr; opacity: .85; animation: y405-label-in .6s both; }
+.y405 .fal.off .lbl { animation: y405-label-out .6s .2s both; }
+.y405 .more { margin-top: 8px; }
+.y405 .more.on { display: none; }
+@keyframes y405-unfold { from { grid-template-rows: 0fr } to { grid-template-rows: 1fr } }
+@keyframes y405-fold { from { grid-template-rows: 1fr } to { grid-template-rows: 0fr } }
+@keyframes y405-band-in { from { background-color: transparent; padding-block: 0 } }
+@keyframes y405-band-out { from { background-color: color-mix(in srgb, var(--ink) 15%, transparent); padding-block: 4px 8px } to { background-color: transparent; padding-block: 0 } }
+@keyframes y405-label-in { from { grid-template-rows: 0fr; opacity: 0 } }
+@keyframes y405-label-out { from { grid-template-rows: 1fr; opacity: .85 } to { grid-template-rows: 0fr; opacity: 0 } }
+@keyframes y405-link-in { from { opacity: 0; transform: translateY(-4px) } }
+
 /* Poem page: lines written in right to left, then the meaning slams down */
 @keyframes y405-fade { from { opacity: 0 } }
 @keyframes y405-wipe { from { clip-path: inset(0 0 0 100%) } }
@@ -77,6 +114,8 @@
 .y405 .slam .d1 { animation: y405-wipe 1.25s 1.2s ease-in-out both; }
 .y405 .slam .d2 { animation: y405-wipe 1.25s 2.25s ease-in-out both; }
 .y405 .slam .vb { animation: y405-push 1.47s 4.37s both; --w: -30px; --r: -2.5deg; }
+.y405 .slam .more { animation: y405-fade .5s 3.35s both; }
+.y405 .slam .more.off { animation: y405-link-in .4s .7s both; }
 .y405 .slam .d3 { animation: y405-fade .5s 3.35s both, y405-push 1.47s 4.3s both; --w: -42px; --r: 7deg; }
 .y405 .slam .d4 { position: relative; z-index: 2; animation: y405-slam .98s 3.6s both; }
 .y405 .slam .d5 { animation: y405-fade .5s 3.35s both, y405-push 1.47s 4.34s both; --w: 32px; --r: -1.5deg; }
