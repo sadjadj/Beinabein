@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { BrowserRouter as Router, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { BrowserRouter as Router, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import Layout from '@/components/Layout';
 import WorkshopsFlow from '@/pages/WorkshopsFlow';
 import ClubsPage from '@/pages/ClubsPage';
-import ComingSoonPage from '@/pages/ComingSoonPage';
+// import ComingSoonPage from '@/pages/ComingSoonPage';
 import ClubDetailPage from '@/pages/ClubDetailPage';
 import PanelPage from '@/pages/PanelPage';
 import JoinPage from '@/pages/JoinPage';
@@ -31,8 +31,9 @@ export default function App() {
         {/* Placeholder path — final URL not decided yet. */}
         <Route path="/club-owner-call" element={<div className="club-owner-call"><StepWizard /></div>} />
         <Route path="/club-owner-call-2" element={<div className="club-owner-call"><StepWizard key="club-owner-2" callId="club-owner-2" steps={callTwoSteps} /></div>} />
-        <Route path="/" element={<ComingSoonPage />} />
-        <Route path="/clubs" element={<ClubsPage />} />
+        {/* <Route path="/" element={<ComingSoonPage />} /> */}
+        <Route path="/" element={<ClubsPage />} />
+        <Route path="/clubs" element={<Navigate to="/" replace />} />
         <Route path="/clubs/:id" element={<ClubDetailPage />} />
         <Route path="/join/:id" element={<JoinPage />} />
         <Route path="/result/:kind" element={<ResultPage />} />
