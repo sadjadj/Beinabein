@@ -52,7 +52,7 @@ export function Poster({ club, className, children }) {
   );
 }
 
-const ENAMAD_SEAL = `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=8591917&Code=rrYGJNG9SIoe9ri0jOsKvytLoMqehosb'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=8591917&Code=rrYGJNG9SIoe9ri0jOsKvytLoMqehosb' alt='' style='cursor:pointer' code='rrYGJNG9SIoe9ri0jOsKvytLoMqehosb'></a>`;
+const ENAMAD_SEAL = `<a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=9387279&Code=W4oOniWLneyd0E5ypnTAS9K7rJVs83m1'><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=9387279&Code=W4oOniWLneyd0E5ypnTAS9K7rJVs83m1' alt='' style='cursor:pointer' code='W4oOniWLneyd0E5ypnTAS9K7rJVs83m1'></a>`;
 
 const price = (n) => (n ? `ماهانه ${n.toLocaleString('fa-IR')} ت` : '');
 
@@ -139,7 +139,7 @@ export default function ClubsPage() {
           {clubs?.length === 0 && <p className="text-base text-[#7A7879]">فعلاً انجمنی برای نمایش نیست.</p>}
         </div>
         {/* Enamad trust seal, exactly as Enamad gave it: no rel attribute, or it stops showing. */}
-        {/* <div className="mt-16 flex justify-center" dangerouslySetInnerHTML={{ __html: ENAMAD_SEAL }} /> */}
+        <div className="mt-16 flex justify-center" dangerouslySetInnerHTML={{ __html: ENAMAD_SEAL }} />
       </div>
     </div>
   );
