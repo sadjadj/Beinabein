@@ -9,7 +9,7 @@ import PanelPage from '@/pages/PanelPage';
 import JoinPage from '@/pages/JoinPage';
 import ResultPage from '@/pages/ResultPage';
 import YaldaIntro, { YaldaPoem } from '@/pages/Yalda405Page';
-import { AboutPage, ContactPage } from '@/pages/InfoPage';
+import { AboutPage, ContactPage, TermsPage } from '@/pages/InfoPage';
 import StepWizard, { callTwoSteps } from '@/components/club-owner-call/wizard/StepWizard';
 
 // BrowserRouter keeps the previous page's scroll position, so a new page would
@@ -43,6 +43,7 @@ export default function App() {
         <Route path="/yalda405/:n" element={<YaldaPoem />} />
         <Route path="/about" element={<AboutPage />} />
         <Route path="/contact" element={<ContactPage />} />
+        <Route path="/terms" element={<TermsPage />} />
         <Route element={<Layout />}>
           <Route path="/workshops" element={<WorkshopsFlow />} />
         </Route>

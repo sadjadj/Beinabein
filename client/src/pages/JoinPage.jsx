@@ -122,8 +122,7 @@ function Review({ club, session, name, phone, anim, onExpired }) {
       <div className="anim-bar fixed bottom-0 inset-x-0 mx-auto max-w-[480px] bg-white">
         <label className="flex items-center gap-2 px-3 pb-3 text-sm">
           <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="size-4 accent-black" />
-          {/* ponytail: terms page not written yet */}
-          <span><a href="#" className="underline">قوانین و شرایط</a> را خوانده‌ام و می‌پذیرم.</span>
+          <span><a href="/terms" target="_blank" className="underline">قوانین و مقررات</a> را خوانده‌ام و می‌پذیرم.</span>
         </label>
         {error && <p className={`${errorClass} px-3 pb-3 mt-0`}>{error}</p>}
         <div className="flex items-center justify-between border-t border-black px-3 py-[10px]">

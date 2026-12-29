@@ -138,8 +138,9 @@ export default function ClubsPage() {
           {clubs?.map((c) => <ClubRow key={c.id} club={c} />)}
           {clubs?.length === 0 && <p className="text-base text-[#7A7879]">فعلاً انجمنی برای نمایش نیست.</p>}
         </div>
+        <div className="mt-16 text-center"><Link to="/terms" className="text-base text-[#221E1F] underline">قوانین و مقررات</Link></div>
         {/* Enamad trust seal, exactly as Enamad gave it: no rel attribute, or it stops showing. */}
-        <div className="mt-16 flex justify-center" dangerouslySetInnerHTML={{ __html: ENAMAD_SEAL }} />
+        <div className="mt-6 flex justify-center" dangerouslySetInnerHTML={{ __html: ENAMAD_SEAL }} />
       </div>
     </div>
   );
